@@ -5,7 +5,7 @@ export struct AugmentRow {
 }
 export struct Pick { name: string, icon: image }
 export struct ItemRow { picks: [Pick], suggested: bool }
-export struct TierRow { rank: int, name: string, alias: string, tier: int, win: string, icon: image }
+export struct TierRow { rank: int, name: string, alias: string, key: string, tier: int, win: string, icon: image }
 export struct Loadout {
     starter: [ItemRow], boots: [Pick], core: [ItemRow],
     fourth: [Pick], fifth: [Pick], sixth: [Pick],
@@ -303,6 +303,8 @@ export component App inherits Window {
     callback filter-augments();
     callback request-icon(int);
     in property <[TierRow]> rankings;
+    out property <string> tier-query;
+    callback filter-tiers();
     in property <string> tier-status;
     in property <bool> show-win-rates;
     callback request-portrait(int);
@@ -367,6 +369,27 @@ export component App inherits Window {
             HorizontalLayout {
                 spacing: 12px;
                 Heading { text: "大混戰英雄排行"; font-size: 32px; }
+                Rectangle {
+                    width: 188px; height: 42px;
+                    background: Ink.surface;
+                    border-radius: 5px; border-width: 1px;
+                    border-color: search.has-focus ? Ink.gold : #756342;
+                    Path {
+                        x: 13px; y: 13px; width: 16px; height: 16px;
+                        commands: "M 12 6 A 6 6 0 1 1 0 6 A 6 6 0 1 1 12 6 M 10 10 L 16 16";
+                        stroke: Ink.gold; stroke-width: 2px;
+                    }
+                    search := TextInput {
+                        x: 40px; width: parent.width - 50px; height: 100%;
+                        single-line: true; vertical-alignment: center;
+                        color: Ink.text; selection-background-color: Ink.gold;
+                        selection-foreground-color: Ink.base;
+                        accessible-label: "搜尋英雄";
+                        text <=> root.tier-query;
+                        edited => { root.filter-tiers(); tiers.content-y = 0px; }
+                    }
+                    if root.tier-query == "": Label { x: 40px; text: "搜尋英雄"; color: Ink.muted; }
+                }
                 Caption { text: root.tier-status; horizontal-alignment: right; horizontal-stretch: 1; wrap: word-wrap; }
             }
             HorizontalLayout {
@@ -376,7 +399,7 @@ export component App inherits Window {
                 Caption { text: "強度"; width: 76px; horizontal-alignment: center; }
                 if root.show-win-rates: Caption { text: "勝率"; width: 100px; horizontal-alignment: center; }
             }
-            ListView {
+            tiers := ListView {
                 for row in root.rankings: TierLine {
                     entry: row; enabled: !root.busy;
                     request(rank) => { root.request-portrait(rank); }

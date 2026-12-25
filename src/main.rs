@@ -89,6 +89,7 @@ struct Selection {
     all: Vec<Champion>,
     current: Arc<()>,
     icon_queue: Option<std::sync::mpsc::Sender<Icon>>,
+    rankings: ModelRc<TierRow>,
     augments: ModelRc<AugmentRow>,
     augment_icons: Vec<(u32, Option<String>)>,
     version: String,
@@ -210,6 +211,18 @@ fn augment_rows(augments: &[Augment]) -> Vec<AugmentRow> {
         .collect()
 }
 
+fn filtered_tiers(rows: ModelRc<TierRow>, query: &str) -> ModelRc<TierRow> {
+    let query = query.trim().to_ascii_lowercase();
+    if query.is_empty() {
+        return rows;
+    }
+    ModelRc::new(rows.filter(move |row| {
+        row.name.to_ascii_lowercase().contains(&query)
+            || row.alias.to_ascii_lowercase().contains(&query)
+            || row.key.to_ascii_lowercase().contains(&query)
+    }))
+}
+
 fn filter_augments(ui: &App) {
     let rarity = ui.get_rarity();
     let query = ui.get_augment_query().trim().to_ascii_lowercase();
@@ -302,7 +315,7 @@ fn set_icon(ui: &App, icon: Icon, image: Image) {
     let b = ui.get_loadout();
     let (name, groups) = match icon {
         Icon::TierPortrait(_, slot) => {
-            let rows = ui.get_rankings();
+            let rows = SELECTION.with_borrow(|s| s.rankings.clone());
             if let Some(mut row) = rows.row_data(slot) {
                 row.icon = image;
                 rows.set_row_data(slot, row);
@@ -391,6 +404,7 @@ fn load_roster(ui: &App, refresh: bool) {
                             rank: rank.rank.map(i32::from).unwrap_or(index as i32 + 1),
                             name: c.name.as_str().into(),
                             alias: c.id.as_str().into(),
+                            key: rank.alias.as_str().into(),
                             tier: rank.stats.tier.into(),
                             win: rank
                                 .stats
@@ -403,7 +417,8 @@ fn load_roster(ui: &App, refresh: bool) {
                         .collect::<Vec<_>>();
                     s.roster_token = Arc::new(());
                     s.portraits = None;
-                    ui.set_rankings(ModelRc::new(VecModel::from(rows)));
+                    s.rankings = ModelRc::new(VecModel::from(rows));
+                    ui.set_rankings(filtered_tiers(s.rankings.clone(), &ui.get_tier_query()));
                     ui.set_tier_status(ranks.status.into());
                 }),
                 Err(e) => ui.set_tier_status(format!("排行載入失敗：{e}").into()),
@@ -423,6 +438,12 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     let weak = ui.as_weak();
     ui.on_reload(move || load_roster(&weak.unwrap(), true));
     let weak = ui.as_weak();
+    ui.on_filter_tiers(move || {
+        let ui = weak.unwrap();
+        let rows = SELECTION.with_borrow(|s| s.rankings.clone());
+        ui.set_rankings(filtered_tiers(rows, &ui.get_tier_query()));
+    });
+    let weak = ui.as_weak();
     ui.on_filter_augments(move || filter_augments(&weak.unwrap()));
     let weak = ui.as_weak();
     ui.on_request_icon(move |slot| request_icon(&weak.unwrap(), slot as usize));
@@ -430,8 +451,8 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     ui.on_request_portrait(move |rank| {
         SELECTION.with_borrow_mut(|s| {
             let ui = weak.unwrap();
-            let Some((slot, row)) = ui
-                .get_rankings()
+            let Some((slot, row)) = s
+                .rankings
                 .iter()
                 .enumerate()
                 .find(|(_, row)| row.rank == rank)
@@ -501,4 +522,36 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     });
     load_roster(&ui, false);
     ui.run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tier_search_preserves_rank_and_selection_and_clears() {
+        let rows = ModelRc::new(VecModel::from(vec![
+            TierRow {
+                rank: 1,
+                alias: "Ahri".into(),
+                ..Default::default()
+            },
+            TierRow {
+                rank: 42,
+                name: "悟空".into(),
+                key: "Wukong".into(),
+                alias: "MonkeyKing".into(),
+                ..Default::default()
+            },
+        ]));
+        for query in ["空", " KoNG ", "kEyK"] {
+            let matches = filtered_tiers(rows.clone(), query);
+            assert_eq!(matches.row_count(), 1);
+            let row = matches.row_data(0).unwrap();
+            assert_eq!(row.rank, 42);
+            assert_eq!(row.alias, "MonkeyKing");
+        }
+        assert_eq!(filtered_tiers(rows.clone(), "zzz").row_count(), 0);
+        assert_eq!(filtered_tiers(rows, "").row_count(), 2);
+    }
 }

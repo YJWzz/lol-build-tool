@@ -58,7 +58,7 @@ struct ItemStats {
 #[derive(Deserialize, Serialize)]
 pub struct Ranking {
     id: u32,
-    alias: String,
+    pub alias: String,
     #[serde(skip)]
     pub name: Option<String>,
     #[serde(skip)]
