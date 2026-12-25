@@ -62,7 +62,14 @@ struct Build {
     secondary: Vec<String>,
     mods: Vec<String>,
     spells: Vec<String>,
-    skills: Vec<String>,
+    #[serde(default)]
+    starter_options: Vec<Vec<String>>,
+    #[serde(default)]
+    core_options: Vec<Vec<String>>,
+    #[serde(default)]
+    suggested_starters: Vec<Vec<String>>,
+    #[serde(default)]
+    suggested_cores: Vec<Vec<String>>,
 }
 
 use slint::{ComponentHandle, Image, Model, ModelExt, ModelRc, SharedString, VecModel};
@@ -86,9 +93,19 @@ struct Selection {
     augments: ModelRc<AugmentRow>,
     augment_icons: Vec<(u32, Option<String>)>,
     version: String,
+    rankings: ModelRc<TierRow>,
+    roster_token: Arc<()>,
+    portraits: Option<std::sync::mpsc::Sender<Icon>>,
 }
 
 impl Selection {
+    fn filter_rankings(&self, ui: &App) {
+        let query = ui.get_query().trim().to_ascii_lowercase();
+        ui.set_rankings(ModelRc::new(self.rankings.clone().filter(move |row| {
+            row.name.contains(&query) || row.alias.to_ascii_lowercase().contains(&query)
+        })));
+    }
+
     fn filter(&mut self, ui: &App, query: &str) {
         let query = query.trim().to_ascii_lowercase();
         self.filtered = self
@@ -103,11 +120,13 @@ impl Selection {
                 .map(|c| format!("{}  {}", c.name, c.id)),
         ));
         ui.set_selected(if self.filtered.is_empty() { -1 } else { 0 });
+        self.filter_rankings(ui);
         ui.set_status(format!("符合條件：{} 位英雄", self.filtered.len()).into());
     }
 }
 
 fn display(ui: &App, hero: Champion, b: Build) {
+    ui.set_augment_y(0.);
     let (games, win, pick) = b
         .stats
         .map(|(n, w, p)| {
@@ -123,7 +142,6 @@ fn display(ui: &App, hero: Champion, b: Build) {
     ui.set_pick(pick.into());
     ui.set_heading(hero.name.into());
     ui.set_portrait(Image::default());
-    ui.set_skills(model(b.skills.into_iter()));
     ui.set_mods(model(b.mods.into_iter()));
     SELECTION.with_borrow_mut(|s| {
         s.version = hero.version.clone();
@@ -149,9 +167,22 @@ fn display(ui: &App, hero: Champion, b: Build) {
         }
         ModelRc::new(VecModel::from(picks))
     };
+    let mut sequences = |first, options: Vec<Vec<String>>, suggestions: Vec<Vec<String>>| {
+        let rows = std::iter::once(first)
+            .chain(options)
+            .map(|row| (row, false))
+            .chain(suggestions.into_iter().map(|row| (row, true)))
+            .filter(|(row, _)| !row.is_empty())
+            .map(|(row, suggested)| ItemRow {
+                picks: group(row, &b.item_ids, Icon::Item),
+                suggested,
+            })
+            .collect::<Vec<_>>();
+        ModelRc::new(VecModel::from(rows))
+    };
     ui.set_loadout(Loadout {
-        core: group(b.core, &b.item_ids, Icon::Item),
-        starter: group(b.starter, &b.item_ids, Icon::Item),
+        core: sequences(b.core, b.core_options, b.suggested_cores),
+        starter: sequences(b.starter, b.starter_options, b.suggested_starters),
         boots: group(b.boots, &b.item_ids, Icon::Item),
         spells: group(b.spells, &b.spell_ids, Icon::Spell),
         primary: group(b.primary, &b.rune_ids, Icon::Rune),
@@ -263,6 +294,7 @@ fn load_icons(
             // Keep large PNGs out of Slint's path cache.
             let pixels = match image::open(&path) {
                 Ok(image) => match job {
+                    Icon::TierPortrait(..) => image.thumbnail(36, 36),
                     Icon::Augment { .. } => image.thumbnail(48, 48),
                     Icon::Rune(..) => image.thumbnail(48, 48),
                     _ => image,
@@ -297,7 +329,15 @@ fn load_icons(
 
 fn set_icon(ui: &App, icon: Icon, image: Image) {
     let b = ui.get_loadout();
-    let (name, groups): (_, &[ModelRc<Pick>]) = match icon {
+    let (name, groups) = match icon {
+        Icon::TierPortrait(_, slot) => {
+            let rows = SELECTION.with_borrow(|s| s.rankings.clone());
+            if let Some(mut row) = rows.row_data(slot) {
+                row.icon = image;
+                rows.set_row_data(slot, row);
+            }
+            return;
+        }
         Icon::Augment { slot, .. } => {
             let rows = SELECTION.with_borrow(|s| s.augments.clone());
             if let Some(mut row) = rows.row_data(slot) {
@@ -309,10 +349,15 @@ fn set_icon(ui: &App, icon: Icon, image: Image) {
         Icon::Portrait(_) => return ui.set_portrait(image),
         Icon::Item(name, _) => (
             name,
-            &[b.starter, b.boots, b.core, b.fourth, b.fifth, b.sixth],
+            b.starter
+                .iter()
+                .chain(b.core.iter())
+                .map(|r| r.picks)
+                .chain([b.boots, b.fourth, b.fifth, b.sixth])
+                .collect::<Vec<_>>(),
         ),
-        Icon::Rune(name, _) => (name, &[b.primary, b.secondary]),
-        Icon::Spell(name, _) => (name, &[b.spells]),
+        Icon::Rune(name, _) => (name, vec![b.primary, b.secondary]),
+        Icon::Spell(name, _) => (name, vec![b.spells]),
     };
     for group in groups {
         for (i, mut pick) in group.iter().enumerate() {
@@ -330,6 +375,7 @@ fn load_roster(ui: &App, refresh: bool) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let result = Source::new().and_then(|source| source.champions(refresh));
+        let loaded = result.is_ok();
         let _ = weak.upgrade_in_event_loop(move |ui| {
             ui.set_busy(false);
             match result {
@@ -341,10 +387,41 @@ fn load_roster(ui: &App, refresh: bool) {
                     ui.set_status(
                         format!("英雄名單：{} · 選擇英雄後按「查詢」", list.status).into(),
                     );
+                    ui.set_tier_status("正在讀取大混戰排行…".into());
                 }
                 Err(e) => ui.set_status(format!("名單載入失敗，請更新英雄名單：{e}").into()),
             }
         });
+        if loaded {
+            let result = Source::new().and_then(|source| source.rankings(refresh));
+            let _ = weak.upgrade_in_event_loop(move |ui| match result {
+                Ok(ranks) => SELECTION.with_borrow_mut(|s| {
+                    let rows = ranks
+                        .data
+                        .iter()
+                        .filter_map(|rank| {
+                            let c = rank.champion(&s.all)?;
+                            Some((rank, c))
+                        })
+                        .enumerate()
+                        .map(|(index, (rank, c))| TierRow {
+                            rank: index as i32 + 1,
+                            name: c.name.as_str().into(),
+                            alias: c.id.as_str().into(),
+                            tier: rank.stats.tier.into(),
+                            win: format!("{:.2}%", rank.stats.win_rate * 100.).into(),
+                            icon: Image::default(),
+                        })
+                        .collect::<Vec<_>>();
+                    s.roster_token = Arc::new(());
+                    s.portraits = None;
+                    s.rankings = ModelRc::new(VecModel::from(rows));
+                    s.filter_rankings(&ui);
+                    ui.set_tier_status(ranks.status.into());
+                }),
+                Err(e) => ui.set_tier_status(format!("排行載入失敗：{e}").into()),
+            });
+        }
     });
 }
 
@@ -366,6 +443,38 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     ui.on_filter_augments(move || filter_augments(&weak.unwrap()));
     let weak = ui.as_weak();
     ui.on_request_icon(move |slot| request_icon(&weak.unwrap(), slot as usize));
+    let weak = ui.as_weak();
+    ui.on_request_portrait(move |rank| {
+        SELECTION.with_borrow_mut(|s| {
+            let slot = (rank - 1) as usize;
+            let Some(row) = s.rankings.row_data(slot) else {
+                return;
+            };
+            let queue = s.portraits.get_or_insert_with(|| {
+                let (tx, rx) = std::sync::mpsc::channel();
+                load_icons(
+                    &weak.unwrap(),
+                    s.all[0].version.clone(),
+                    rx,
+                    Arc::downgrade(&s.roster_token),
+                );
+                tx
+            });
+            if let Err(e) = queue.send(Icon::TierPortrait(row.alias.to_string(), slot)) {
+                eprintln!("頭像載入失敗：{e}");
+            }
+        })
+    });
+    let weak = ui.as_weak();
+    ui.on_choose(move |alias| {
+        let ui = weak.unwrap();
+        let index =
+            SELECTION.with_borrow(|s| s.filtered.iter().position(|c| c.id == alias.as_str()));
+        if let Some(index) = index {
+            ui.set_selected(index as i32);
+            ui.invoke_fetch(index as i32, false, 1, false);
+        }
+    });
     let weak = ui.as_weak();
     ui.on_fetch(move |index, ranked, lane, refresh| {
         let ui = weak.unwrap();

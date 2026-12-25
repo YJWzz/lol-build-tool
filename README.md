@@ -6,15 +6,27 @@ or Data Dragon ID (e.g. `阿璃` or `Ahri`), choose a champion and press **查�
 Switch to **積分** for ranked builds and choose a lane. The lane selector
 is hidden in ARAM. The heading identifies the displayed
 result even if the controls change. **重新整理** fetches a fresh build for the
-current selection; **更新英雄名單** updates the roster independently.
+current selection; **更新英雄名單** updates the roster and Mayhem rankings.
+
+**英雄排行** opens at startup. It joins aramgg `champions.json` to the
+Traditional Chinese roster by numeric ID, then alias, and sorts by tier
+(1–5) and descending win rate. Search filters both the list and the
+selector. Click a row to load that champion's ARAM build.
 
 The dark dashboard pairs the champion portrait with win rate, pick rate and
-games played. Numbered skill chips show each level. The left column shows
-starting items, boots, the ordered core build and alternatives for slots 4–6.
-The right column shows both rune paths, stat shards and summoner spells.
-**出裝** is the default tab. In ARAM, **強化符文** opens a scrollable
+games played. **出裝** shows starting sets and boots side by side, followed
+by core sequences, alternatives for slots 4–6, runes, shards and spells.
+**推薦** rows preserve OP.GG or Mayhem item sequences. When Mayhem reports
+individual items rather than sets, **搭配建議** shows possible combinations,
+not measured builds: popular items replace the third core slot, and
+starting components from their Data Dragon recipes fit the 1,400 gold budget.
+Without alternatives, the app extends OP.GG's core with each fourth-slot choice.
+Use **重新整理** to get these choices for older cached builds.
+
+In ARAM, **強化符文** opens a scrollable
 list of icons, grades and names. Combine **全部 / 銀 / 黃金 / 稜鏡** with
-**搜尋強化符文** to narrow the list. Switching to ranked returns to **出裝**.
+**搜尋強化符文** to narrow the list. Scroll back to the top to restore
+the portrait and tabs. Switching to ranked returns to **出裝**.
 
 ### Augment grades and rarity
 
@@ -87,7 +99,8 @@ patches. A failed request does not overwrite a cached result. The first use
 of an uncached selection requires Internet access. No account, key, game
 client, daemon or polling is involved.
 
-`src/source/icons.rs` fetches only the displayed build's Data Dragon PNGs.
+`src/source/icons.rs` fetches the displayed build's Data Dragon PNGs.
+Tier portraits load on demand and use 36 × 36 thumbnails.
 Visible augment rows reuse cached PNGs, then try the Mayhem `iconUrl`.
 For fallback icons, `augment-icons.tsv` maps platform IDs from
 CommunityDragon's `game/maps/modespecificdata/kiwi.bin.json` to case-sensitive
@@ -105,8 +118,8 @@ Slint with winit and only the CPU software renderer avoids a browser process,
 GPU renderer and JavaScript runtime. Slint 1.19 uses Swash for system fonts
 instead of eagerly processing all glyph outlines in a large CJK font.
 Workers fetch builds and decode icons, shrinking augments and
-runes before handing them to Slint. No game artwork is embedded. At 100% scaling a 960 × 880 32-bit
-surface uses about 3.2 MiB. A 64 × 64 RGBA item costs 16 KiB and a
+runes before handing them to Slint. No game artwork is embedded. At 100% scaling a 696 × 840 32-bit
+surface uses about 2.2 MiB. A 64 × 64 RGBA item costs 16 KiB and a
 48 × 48 augment costs 9 KiB decoded. Buffers, fonts, executable pages
 and TLS add overhead.
 The Windows goal is under 50 MB, not a hard limit. For a comparable reading,

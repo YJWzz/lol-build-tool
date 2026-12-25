@@ -18,3 +18,5 @@ debug = 0
 
 [profile.release]
 strip = true
+opt-level = "s"
+lto = "thin"

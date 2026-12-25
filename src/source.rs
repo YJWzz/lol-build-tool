@@ -1,8 +1,10 @@
 mod cache;
+mod equipment;
 mod icons;
 mod mayhem;
 mod repr;
 pub use icons::{Icon, Icons, augment_rarity};
+pub use mayhem::Ranking;
 
 use crate::{Build, Champion, Result};
 use serde::Deserialize;
@@ -67,6 +69,12 @@ impl Source {
         Ok(list)
     }
 
+    pub fn rankings(&self, refresh: bool) -> Result<cache::Loaded<Vec<Ranking>>> {
+        cache::load(&self.directory.join("tiers.json"), refresh, || {
+            mayhem::rankings(self.get)
+        })
+    }
+
     pub fn build(
         &self,
         hero: &Champion,
@@ -101,8 +109,10 @@ impl Source {
                 let localized = (self.send)(augment_request(champion_id))
                     .and_then(|body| repr::augments(&response_text(&body)?, champion_id));
                 build.augments = Some(match mayhem::fetch(self.get, champion_id) {
-                    Ok((patch, mut rows)) => {
-                        build.mayhem_patch = Some(patch);
+                    Ok(data) => {
+                        equipment::apply(self, hero, &mut build, &data);
+                        let mut rows = data.rows;
+                        build.mayhem_patch = Some(data.patch);
                         match localized {
                             Ok(names) => {
                                 let mut names: BTreeMap<_, _> =
@@ -130,6 +140,20 @@ impl Source {
                 Some(patch) => result.status.push_str(&format!(" · 大混戰 {patch}")),
                 None if result.data.augments.is_some() => result.status.push_str(" · 一般大亂鬥"),
                 None => result.status.push_str(" · 請重新整理以取得強化符文"),
+            }
+        }
+        // A single OP.GG core can still branch into its reported fourth-slot choices.
+        let build = &mut result.data;
+        if !build.core.is_empty()
+            && build.core_options.is_empty()
+            && build.suggested_cores.is_empty()
+        {
+            for item in &build.fourth {
+                let mut sequence = build.core.clone();
+                sequence.push(item.clone());
+                if !build.core.contains(item) && !build.suggested_cores.contains(&sequence) {
+                    build.suggested_cores.push(sequence);
+                }
             }
         }
         Ok(result)
@@ -219,15 +243,14 @@ fn request(id: &str, game_mode: &str, position: &str) -> Value {
         "params":{"name":"lol_get_champion_analysis","arguments":{
             "game_mode":game_mode, "champion":champion_key(id), "position":position,
             "lang":"zh_TW", "client_app":concat!("lol-build-tool/", env!("CARGO_PKG_VERSION")),
-            "user_intent":"查看指定英雄與模式的推薦出裝、符文與技能順序",
+            "user_intent":"查看指定英雄與模式的多組推薦出裝與符文",
             "desired_output_fields":[
                 "champion", "data.summary.average_stats.{play,win_rate,pick_rate}",
                 "data.core_items.{ids[],ids_names[]}", "data.boots.{ids[],ids_names[]}",
                 "data.starter_items.{ids[],ids_names[]}", "data.fourth_items[].{ids[],ids_names[]}",
                 "data.fifth_items[].{ids[],ids_names[]}", "data.sixth_items[].{ids[],ids_names[]}",
                 "data.summoner_spells.{ids[],ids_names[]}",
-                "data.runes.{primary_page_name,primary_rune_ids[],primary_rune_names[],secondary_page_name,secondary_rune_ids[],secondary_rune_names[],stat_mod_names[]}",
-                "data.skills.order[]"
+                "data.runes.{primary_page_name,primary_rune_ids[],primary_rune_names[],secondary_page_name,secondary_rune_ids[],secondary_rune_names[],stat_mod_names[]}"
             ]
         }}
     })
@@ -320,6 +343,78 @@ mod tests {
     }
 
     #[test]
+    fn tier_order_uses_localized_id_then_alias_and_caches_results() -> Result<()> {
+        let mut source = fixture_source(|_| panic!("no MCP for tiers"))?;
+        source.get = |url| {
+            if url.ends_with("/config") {
+                return Ok(r#"{"gamePatch":"16.24","dataVersion":"16.24.5"}"#.into());
+            }
+            assert!(url.ends_with("/data/16.24.5/champions.json"));
+            Ok(json!({"data":[
+                {"id":103,"alias":"Other","stats":{"tier":2,"winRate":0.59}},
+                {"id":999,"alias":"ahri","stats":{"tier":1,"winRate":0.51}},
+                {"id":1,"alias":"Annie","stats":{"tier":1,"winRate":0.52}},
+                {"id":2,"alias":"Olaf","stats":{"tier":0,"winRate":0.6}}
+            ]})
+            .to_string())
+        };
+        source.rankings(true)?;
+        source.get = |_| panic!("expected cached tiers");
+        let ranks = source.rankings(false)?.data;
+        let roster = [ahri()];
+        assert_eq!(ranks.len(), 3);
+        assert!(ranks[0].champion(&roster).is_none());
+        assert_eq!(ranks[1].champion(&roster).unwrap().name, "阿璃");
+        assert_eq!(ranks[2].stats.tier, 2);
+        assert_eq!(ranks[2].champion(&roster).unwrap().id, "Ahri");
+        std::fs::remove_dir_all(source.directory)?;
+        Ok(())
+    }
+
+    #[test]
+    fn mayhem_preserves_sequences_and_separates_suggestions_from_reported_builds() -> Result<()> {
+        let mut source = fixture_source(|request| {
+            if request["params"]["name"] == "lol_list_aram_augments" {
+                return Ok(reply(include_str!("../tests/fixtures/ahri-augments.txt")));
+            }
+            Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
+        })?;
+        source.get = |url| {
+            if url.ends_with("/config") {
+                return Ok(r#"{"gamePatch":"16.24","dataVersion":"16.24.5"}"#.into());
+            }
+            if url.ends_with("/item.json") {
+                return Ok(json!({"data":{
+                    "3157":{"name":"中婭沙漏","from":["1058","9999"],"maps":{"12":true},"gold":{"total":3250,"purchasable":true}},
+                    "1058":{"name":"巨型魔棒","maps":{"12":true},"gold":{"total":1200,"purchasable":true}},
+                    "9999":{"name":"貴","maps":{"12":true},"gold":{"total":1500,"purchasable":true}}
+                }}).to_string());
+            }
+            let mut data: Value =
+                serde_json::from_str(include_str!("../tests/fixtures/ahri-mayhem.json"))?;
+            data["builds"] = json!([{
+                "coreItems":[{"itemIds":[3157]},{"itemIds":[6655,3135,3089]}],
+                "startingItems":[{"itemIds":[1001,1001]}]
+            }]);
+            data["items"] = json!([
+                {"id":3020,"isBoots":true,"stats":{"pickRate":0.5}},
+                {"id":3111,"isBoots":true,"stats":{"pickRate":0.1}}
+            ]);
+            Ok(data.to_string())
+        };
+        let mut hero = ahri();
+        hero.version = "16.24.1".into();
+        let b = source.build(&hero, Mode::Aram, false)?.data;
+        assert_eq!(b.boots, ["法師之靴", "3111"]);
+        assert_eq!(b.starter_options, [["鞋子", "鞋子"]]);
+        assert_eq!(b.core_options, [["盧登夥伴", "虛空之杖", "死亡之帽"]]);
+        assert_eq!(b.suggested_cores, [["盧登夥伴", "黯影之炎", "中婭沙漏"]]);
+        assert_eq!(b.suggested_starters, [["巨型魔棒"]]);
+        std::fs::remove_dir_all(source.directory)?;
+        Ok(())
+    }
+
+    #[test]
     fn default_build_requests_aram_with_a_fixed_position() -> Result<()> {
         let source = fixture_source(|request| {
             let args = &request["params"]["arguments"];
@@ -338,6 +433,10 @@ mod tests {
         let build = result.data;
         assert_eq!(build.augments.unwrap()[0].name, "鋼管爆破");
         assert_eq!(build.core[0], "盧登夥伴");
+        assert_eq!(
+            build.suggested_cores,
+            [["盧登夥伴", "黯影之炎", "死亡之帽", "虛空之杖"]]
+        );
         assert_eq!(build.primary[1], "靈魂收割");
         assert_eq!(build.spells, ["閃現", "標記"]);
         assert_eq!(build.item_ids["盧登夥伴"], 6655);
@@ -485,9 +584,9 @@ mod tests {
     #[test]
     #[ignore = "requires live aramgg"]
     fn live_mayhem() -> Result<()> {
-        let (patch, rows) = mayhem::fetch(Source::new()?.get, 103)?;
-        assert!(!patch.is_empty());
-        assert!(!rows.is_empty());
+        let data = mayhem::fetch(Source::new()?.get, 103)?;
+        assert!(!data.patch.is_empty());
+        assert!(!data.rows.is_empty());
         Ok(())
     }
 
@@ -498,7 +597,7 @@ mod tests {
         let build = Source::new()?.build(&hero, Mode::default(), true)?.data;
         assert!(!build.augments.unwrap().is_empty());
         assert!(!build.item_ids.is_empty() && !build.rune_ids.is_empty());
-        assert!(!build.core.is_empty() && !build.primary.is_empty() && !build.skills.is_empty());
+        assert!(!build.core.is_empty() && !build.primary.is_empty());
         Ok(())
     }
 

@@ -133,12 +133,12 @@ fn remember(ids: &mut BTreeMap<String, u32>, labels: &[String], raw: &[String]) 
     }
 }
 
-fn choices(
+fn choice_rows(
     header: &str,
     field: &str,
     ids: &mut BTreeMap<String, u32>,
     spells: bool,
-) -> Result<Vec<String>> {
+) -> Result<Vec<Vec<String>>> {
     let mut result = Vec::new();
     let records = match field.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
         Some(inner) => fields(inner)?,
@@ -146,7 +146,7 @@ fn choices(
     };
     for record in records {
         let Some((kind, args)) = call(record) else {
-            result.extend(names(record, 0)?);
+            result.push(names(record, 0)?);
             continue;
         };
         let cols = columns(header, kind);
@@ -165,8 +165,9 @@ fn choices(
             localize(&mut labels);
         }
         remember(ids, &labels, &raw);
-        result.extend(labels);
+        result.push(labels);
     }
+    result.retain(|row| !row.is_empty());
     Ok(result)
 }
 
@@ -321,28 +322,33 @@ pub(super) fn parse(text: &str) -> Result<Build> {
             _ if field.starts_with('[') => options.next().unwrap_or(""),
             _ => kind,
         });
-        let items = |ids| choices(header, field, ids, false);
+        let items =
+            |ids| -> Result<Vec<String>> { Ok(choice_rows(header, field, ids, false)?.concat()) };
         match slot {
             "summary" | "Summary" => build.stats = fields(args)?.into_iter().find_map(stats),
             "runes" | "Runes" | "Rune" => runes(&mut build, header, kind, args)?,
-            "starter_items" | "StarterItems" => build.starter = items(&mut build.item_ids)?,
-            "boots" | "Boots" => build.boots = items(&mut build.item_ids)?,
-            "core_items" => build.core = items(&mut build.item_ids)?,
-            "summoner_spells" | "SummonerSpells" => {
-                build.spells = choices(header, field, &mut build.spell_ids, true)?;
+            "starter_items" | "StarterItems" | "core_items" => {
+                let mut rows = choice_rows(header, field, &mut build.item_ids, false)?.into_iter();
+                let first = rows.next().unwrap_or_default();
+                if slot == "core_items" {
+                    build.core = first;
+                    build.core_options = rows.collect();
+                } else {
+                    build.starter = first;
+                    build.starter_options = rows.collect();
+                }
             }
-            "skills" | "Skills" | "SkillMasteries" => build.skills = names(field, 0)?,
+            "boots" | "Boots" => build.boots = items(&mut build.item_ids)?,
+            "summoner_spells" | "SummonerSpells" => {
+                build.spells = choice_rows(header, field, &mut build.spell_ids, true)?.concat();
+            }
             "fourth_items" | "FourthItems" => build.fourth = items(&mut build.item_ids)?,
             "fifth_items" | "FifthItems" => build.fifth = items(&mut build.item_ids)?,
             "sixth_items" | "SixthItems" => build.sixth = items(&mut build.item_ids)?,
             _ => {}
         }
     }
-    if build.core.is_empty()
-        && build.starter.is_empty()
-        && build.primary.is_empty()
-        && build.skills.is_empty()
-    {
+    if build.core.is_empty() && build.starter.is_empty() && build.primary.is_empty() {
         return Err("此選擇沒有可用的推薦，或 OP.GG 格式已變更".into());
     }
     Ok(build)
@@ -409,7 +415,19 @@ mod tests {
         assert_eq!(b.mods, ["攻擊速度", "適性之力", "成長生命"]);
         assert_eq!(b.secondary, ["巫術", "卓越", "附魔之帶"]);
         assert_eq!(b.sixth.len(), 3);
-        assert_eq!(b.skills.len(), 15);
+    }
+
+    #[test]
+    fn analysis_keeps_alternative_rows_and_item_ids() {
+        let b = parse(r#"class Data: core_items,starter_items,boots
+class CoreItems: ids,ids_names
+
+LolGetChampionAnalysis(Data([CoreItems([1,2],["A","B"]),CoreItems([2,3],["B","C"])],[CoreItems([4],["D"]),CoreItems([5,5],["E","E"])],[CoreItems([6],["F"]),CoreItems([7],["G"])]))"#).unwrap();
+        assert_eq!(b.core, ["A", "B"]);
+        assert_eq!(b.core_options, [["B", "C"]]);
+        assert_eq!(b.starter_options, [["E", "E"]]);
+        assert_eq!(b.boots, ["F", "G"]);
+        assert_eq!(b.item_ids["C"], 3);
     }
 
     #[test]
@@ -430,7 +448,6 @@ mod tests {
         assert_eq!(build.mods, ["攻速"]);
         assert_eq!(build.core, ["惡意"]);
         assert_eq!(build.spells, ["閃現", "傳送"]);
-        assert_eq!(build.skills, ["Q", "W", "E"]);
     }
 
     #[test]

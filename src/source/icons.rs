@@ -13,6 +13,7 @@ const CDN: &str = "https://ddragon.leagueoflegends.com/cdn";
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub enum Icon {
     Portrait(String),
+    TierPortrait(String, usize),
     Augment {
         id: u32,
         slot: usize,
@@ -154,7 +155,7 @@ impl Icons {
                 })?;
                 return Ok(path);
             }
-            Icon::Portrait(id) => format!("champion/{id}.png"),
+            Icon::Portrait(id) | Icon::TierPortrait(id, _) => format!("champion/{id}.png"),
             Icon::Item(name, id) => {
                 let id = match id.or_else(|| name.parse().ok()) {
                     Some(id) => id,
