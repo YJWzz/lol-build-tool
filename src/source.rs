@@ -1,5 +1,7 @@
 mod cache;
+mod icons;
 mod repr;
+pub use icons::{Icon, Icons};
 
 use crate::{Build, Champion, Result};
 use serde::Deserialize;
@@ -84,8 +86,7 @@ struct Roster {
     data: BTreeMap<String, Champion>,
 }
 
-fn champions() -> Result<Vec<Champion>> {
-    let agent = client();
+fn latest_version(agent: &ureq::Agent) -> Result<String> {
     let versions: Vec<String> = serde_json::from_str(
         &agent
             .get("https://ddragon.leagueoflegends.com/api/versions.json")
@@ -93,7 +94,15 @@ fn champions() -> Result<Vec<Champion>> {
             .body_mut()
             .read_to_string()?,
     )?;
-    let version = versions.first().ok_or("找不到遊戲版本")?;
+    versions
+        .into_iter()
+        .next()
+        .ok_or_else(|| "找不到遊戲版本".into())
+}
+
+fn champions() -> Result<Vec<Champion>> {
+    let agent = client();
+    let version = latest_version(&agent)?;
     let url = format!("https://ddragon.leagueoflegends.com/cdn/{version}/data/zh_TW/champion.json");
     let roster: Roster =
         serde_json::from_str(&agent.get(url).call()?.body_mut().read_to_string()?)?;
@@ -139,11 +148,11 @@ fn request(id: &str, game_mode: &str, position: &str) -> Value {
             "user_intent":"查看指定英雄與模式的推薦出裝、符文與技能順序",
             "desired_output_fields":[
                 "champion", "data.summary.average_stats.{play,win_rate,pick_rate}",
-                "data.core_items.ids_names[]", "data.boots.ids_names[]",
-                "data.starter_items.ids_names[]", "data.fourth_items[].ids_names[]",
-                "data.fifth_items[].ids_names[]", "data.sixth_items[].ids_names[]",
-                "data.summoner_spells.ids_names[]",
-                "data.runes.{primary_page_name,primary_rune_names[],secondary_page_name,secondary_rune_names[],stat_mod_names[]}",
+                "data.core_items.{ids[],ids_names[]}", "data.boots.{ids[],ids_names[]}",
+                "data.starter_items.{ids[],ids_names[]}", "data.fourth_items[].{ids[],ids_names[]}",
+                "data.fifth_items[].{ids[],ids_names[]}", "data.sixth_items[].{ids[],ids_names[]}",
+                "data.summoner_spells.{ids[],ids_names[]}",
+                "data.runes.{primary_page_name,primary_rune_ids[],primary_rune_names[],secondary_page_name,secondary_rune_ids[],secondary_rune_names[],stat_mod_names[]}",
                 "data.skills.order[]"
             ]
         }}
@@ -229,6 +238,11 @@ mod tests {
         assert_eq!(build.core[0], "盧登夥伴");
         assert_eq!(build.primary[1], "靈魂收割");
         assert_eq!(build.spells, ["閃現", "標記"]);
+        assert_eq!(build.item_ids["盧登夥伴"], 6655);
+        assert_eq!(build.item_ids["星河馳騁"], 4629);
+        assert_eq!(build.rune_ids["靈魂收割"], 8128);
+        assert_eq!(build.secondary, ["精準", "氣定神閒", "致命一擊"]);
+        assert_eq!(build.mods, ["技能加速", "適性之力", "成長生命"]);
         std::fs::remove_dir_all(source.directory)?;
         Ok(())
     }
@@ -262,6 +276,7 @@ mod tests {
     fn live_ahri() -> Result<()> {
         assert!(champions()?.iter().any(|c| c.id == "Ahri"));
         let build = Source::new()?.build("Ahri", Mode::default(), true)?.data;
+        assert!(!build.item_ids.is_empty() && !build.rune_ids.is_empty());
         assert!(!build.core.is_empty() && !build.primary.is_empty() && !build.skills.is_empty());
         Ok(())
     }

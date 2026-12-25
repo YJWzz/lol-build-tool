@@ -1,4 +1,5 @@
 use crate::{Build, Result};
+use std::collections::BTreeMap;
 
 // Split only siblings: names may contain commas, quotes and parentheses.
 fn fields(input: &str) -> Result<Vec<&str>> {
@@ -80,6 +81,7 @@ fn localize(values: &mut [String]) {
             "7" => "治癒",
             "11" => "重擊",
             "12" => "傳送",
+            "13" => "清晰",
             "14" => "點燃",
             "21" => "光盾",
             "32" => "標記",
@@ -95,6 +97,105 @@ fn localize(values: &mut [String]) {
         .into();
     }
 }
+
+fn columns<'a>(header: &'a str, kind: &str) -> Vec<&'a str> {
+    header
+        .lines()
+        .find_map(|line| {
+            let (class, fields) = line.trim().strip_prefix("class ")?.split_once(':')?;
+            (class == kind).then(|| fields.split(',').map(str::trim).collect())
+        })
+        .unwrap_or_default()
+}
+
+fn remember(ids: &mut BTreeMap<String, u32>, labels: &[String], raw: &[String]) {
+    if raw.len() == labels.len() {
+        for (label, value) in labels.iter().zip(raw) {
+            if let Ok(id) = value.parse() {
+                ids.insert(label.clone(), id);
+            }
+        }
+    }
+}
+
+fn choices(
+    header: &str,
+    field: &str,
+    ids: &mut BTreeMap<String, u32>,
+    spells: bool,
+) -> Result<Vec<String>> {
+    let mut result = Vec::new();
+    let records = match field.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        Some(inner) => fields(inner)?,
+        None => vec![field],
+    };
+    for record in records {
+        let Some((kind, args)) = call(record) else {
+            result.extend(names(record, 0)?);
+            continue;
+        };
+        let cols = columns(header, kind);
+        let parts = fields(args)?;
+        let get = |key| {
+            cols.iter()
+                .position(|&c| c == key)
+                .and_then(|i| parts.get(i).copied())
+        };
+        let raw = names(get("ids").unwrap_or(""), 0)?;
+        let mut labels = names(get("ids_names").or(get("ids")).unwrap_or(record), 0)?;
+        if labels.is_empty() {
+            labels.clone_from(&raw);
+        }
+        if spells {
+            localize(&mut labels);
+        }
+        remember(ids, &labels, &raw);
+        result.extend(labels);
+    }
+    Ok(result)
+}
+
+fn runes(build: &mut Build, header: &str, kind: &str, args: &str) -> Result<()> {
+    let parts = fields(args)?;
+    let mut cols = columns(header, kind);
+    if cols.is_empty() {
+        cols = vec![
+            "primary_page_name",
+            "primary_rune_names",
+            "secondary_page_name",
+            "secondary_rune_names",
+            "stat_mod_names",
+        ];
+    }
+    let get = |key: &str| {
+        let part = cols
+            .iter()
+            .position(|&c| c == key)
+            .and_then(|i| parts.get(i))
+            .copied();
+        names(part.unwrap_or(""), 0)
+    };
+    for (page, slot) in [
+        ("primary", &mut build.primary),
+        ("secondary", &mut build.secondary),
+    ] {
+        let raw = get(&format!("{page}_rune_ids"))?;
+        let mut labels = get(&format!("{page}_rune_names"))?;
+        if labels.is_empty() {
+            labels.clone_from(&raw);
+        }
+        remember(&mut build.rune_ids, &labels, &raw);
+        *slot = get(&format!("{page}_page_name"))?;
+        if slot.is_empty() && !labels.is_empty() {
+            slot.push("—".into());
+        }
+        slot.extend(labels);
+    }
+    build.mods = get("stat_mod_names")?;
+    localize(&mut build.mods);
+    Ok(())
+}
+
 fn stats(s: &str) -> Option<(u64, f64, f64)> {
     let ("AverageStats", args) = call(s)? else {
         return None;
@@ -119,11 +220,7 @@ pub(super) fn parse(text: &str) -> Result<Build> {
         .find(|(name, _)| *name == "Data")
         .ok_or("找不到分析資料")?
         .1;
-    let columns: Vec<_> = header
-        .lines()
-        .find_map(|line| line.trim().strip_prefix("class Data:"))
-        .map(|line| line.split(',').map(str::trim).collect())
-        .unwrap_or_default();
+    let columns = columns(header, "Data");
     let values = fields(data)?;
     if !columns.is_empty() && columns.len() != values.len() {
         return Err("OP.GG 欄位數量不符".into());
@@ -141,32 +238,20 @@ pub(super) fn parse(text: &str) -> Result<Build> {
             _ if field.starts_with('[') => options.next().unwrap_or(""),
             _ => kind,
         });
+        let items = |ids| choices(header, field, ids, false);
         match slot {
             "summary" | "Summary" => build.stats = fields(args)?.into_iter().find_map(stats),
-            "runes" | "Runes" | "Rune" => {
-                let parts = fields(args)?;
-                let groups = parts.split_inclusive(|part| part.starts_with('['));
-                for (slot, group) in [&mut build.primary, &mut build.secondary, &mut build.mods]
-                    .into_iter()
-                    .zip(groups)
-                {
-                    for part in group {
-                        slot.extend(names(part, 0)?);
-                    }
-                }
-                localize(&mut build.mods);
-            }
-            "starter_items" | "StarterItems" => build.starter = names(field, 0)?,
-            "boots" | "Boots" => build.boots = names(field, 0)?,
-            "core_items" => build.core = names(field, 0)?,
+            "runes" | "Runes" | "Rune" => runes(&mut build, header, kind, args)?,
+            "starter_items" | "StarterItems" => build.starter = items(&mut build.item_ids)?,
+            "boots" | "Boots" => build.boots = items(&mut build.item_ids)?,
+            "core_items" => build.core = items(&mut build.item_ids)?,
             "summoner_spells" | "SummonerSpells" => {
-                build.spells = names(field, 0)?;
-                localize(&mut build.spells);
+                build.spells = choices(header, field, &mut build.spell_ids, true)?;
             }
             "skills" | "Skills" | "SkillMasteries" => build.skills = names(field, 0)?,
-            "fourth_items" | "FourthItems" => build.fourth = names(field, 0)?,
-            "fifth_items" | "FifthItems" => build.fifth = names(field, 0)?,
-            "sixth_items" | "SixthItems" => build.sixth = names(field, 0)?,
+            "fourth_items" | "FourthItems" => build.fourth = items(&mut build.item_ids)?,
+            "fifth_items" | "FifthItems" => build.fifth = items(&mut build.item_ids)?,
+            "sixth_items" | "SixthItems" => build.sixth = items(&mut build.item_ids)?,
             _ => {}
         }
     }

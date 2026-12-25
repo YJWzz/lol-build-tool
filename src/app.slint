@@ -1,53 +1,182 @@
-import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { ComboBox, LineEdit, Palette, ScrollView } from "std-widgets.slint";
 
-component Metric inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    background: #163941;
+export struct Pick { name: string, icon: image }
+export struct Loadout {
+    starter: [Pick], boots: [Pick], core: [Pick],
+    fourth: [Pick], fifth: [Pick], sixth: [Pick],
+    primary: [Pick], secondary: [Pick], spells: [Pick],
+}
+
+component Label inherits Text {
+    color: #edf3ff;
+    vertical-alignment: center;
+}
+
+component Caption inherits Label {
+    color: #a6b6d0;
+    font-size: 16px;
+}
+
+component Card inherits Rectangle {
+    background: #18243a;
     border-radius: 12px;
-    height: 84px;
-    VerticalLayout {
-        padding: 12px;
-        Text { text: root.label; color: #aed6ce; font-size: 16px; }
-        Text { text: root.value; color: #ffffff; font-size: 26px; font-weight: 700; }
+}
+
+component Action inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 42px;
+    border-radius: 8px;
+    background: active ? (area.has-hover ? #6796fa : #5383e8) : (area.has-hover ? #304365 : #21314c);
+    opacity: enabled ? 1 : 0.55;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { if (enabled) { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 17px;
+        padding-right: 17px;
+        Label { text: root.text; font-weight: 600; horizontal-alignment: center; }
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
     }
 }
 
-component Row inherits Rectangle {
+component Metric inherits Card {
+    horizontal-stretch: 1;
     in property <string> label;
     in property <string> value;
-    min-height: 48px;
-    background: #ffffff;
-    border-radius: 8px;
-    HorizontalLayout {
-        padding: 12px;
-        spacing: 12px;
-        Text { text: root.label; width: 102px; color: #30655f; font-weight: 600; }
-        Text {
+    in property <color> tint: #f3f6ff;
+    VerticalLayout {
+        padding-left: 18px;
+        alignment: center;
+        Caption { text: root.label; }
+        Label {
             text: root.value == "" ? "—" : root.value;
-            color: #19333c;
+            color: root.tint; font-size: 27px; font-weight: 700;
+        }
+    }
+}
+
+component Picture inherits Rectangle {
+    in property <image> icon;
+    in property <length> size: 36px;
+    width: size; height: size;
+    background: #0c1423;
+    border-radius: 7px;
+    clip: true;
+    Image { source: root.icon; image-fit: contain; }
+}
+
+component Heading inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 9px;
+    horizontal-stretch: 0;
+    alignment: start;
+    Rectangle { width: 4px; height: 20px; border-radius: 2px; background: #5383e8; }
+    Label { text: root.text; font-size: 20px; font-weight: 700; }
+}
+
+component Items inherits HorizontalLayout {
+    in property <[Pick]> picks;
+    in property <bool> ordered;
+    spacing: 8px;
+    if root.picks.length == 0: Caption { text: "—"; }
+    for item[i] in root.picks: VerticalLayout {
+        spacing: 4px;
+        horizontal-stretch: 1;
+        if item.icon.width > 0: HorizontalLayout {
+            alignment: center;
+            Picture { icon: item.icon; size: root.ordered ? 52px : 38px; }
+        }
+        Label {
+            text: (root.ordered ? (i + 1) + ". " : "") + item.name;
+            font-size: root.ordered ? 18px : 16px;
+            font-weight: root.ordered ? 600 : 400;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component Options inherits HorizontalLayout {
+    in property <string> title;
+    in property <[Pick]> picks;
+    spacing: 8px;
+    Caption { text: root.title; width: 62px; }
+    Items { picks: root.picks; horizontal-stretch: 1; }
+}
+
+component RuneTree inherits VerticalLayout {
+    in property <[Pick]> picks;
+    in property <string> title;
+    in property <color> tint;
+    spacing: 8px;
+    alignment: start;
+    Caption { text: root.title; }
+    if root.picks.length == 0: Caption { text: "—"; }
+    for rune[i] in root.picks: HorizontalLayout {
+        spacing: 9px;
+        min-height: 34px;
+        if rune.icon.width > 0: Picture {
+            icon: rune.icon;
+            size: 34px;
+            border-radius: 17px;
+        }
+        Label {
+            text: rune.name;
+            color: i == 0 ? root.tint : #edf3ff;
+            font-weight: i == 0 ? 700 : 400;
             wrap: word-wrap;
             horizontal-stretch: 1;
         }
     }
 }
 
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> compact;
+    background: #243655;
+    border-radius: 7px;
+    HorizontalLayout {
+        padding: 6px;
+        spacing: 7px;
+        if root.icon.width > 0: Picture { icon: root.icon; size: 32px; }
+        Label {
+            text: root.text; horizontal-alignment: center;
+            font-size: root.compact ? 16px : 18px; wrap: word-wrap;
+        }
+    }
+}
+
 export component App inherits Window {
     title: "英雄出裝指南";
-    preferred-width: 820px;
-    preferred-height: 900px;
-    min-width: 710px;
+    preferred-width: 960px;
+    preferred-height: 880px;
+    min-width: 790px;
     min-height: 520px;
     default-font-size: 18px;
-    background: #eff4f3;
+    in property <string> font-family: "Microsoft JhengHei UI";
+    default-font-family: root.font-family;
+    background: #0e1626;
+    init => { Palette.color-scheme = ColorScheme.dark; }
     in property <[string]> champions;
     in property <bool> busy;
     in property <string> status;
     in property <string> heading;
+    in property <string> mode-label;
+    in property <image> portrait;
     in property <string> win;
     in property <string> pick;
     in property <string> games;
-    in property <[string]> details;
+    in property <Loadout> loadout;
+    in property <[string]> skills;
+    in property <[string]> mods;
     in-out property <int> selected <=> hero.current-index;
     out property <string> query: search.text;
     callback filter(string);
@@ -56,34 +185,42 @@ export component App inherits Window {
     callback fetch(int, bool, int, bool);
 
     VerticalLayout {
-        padding: 22px;
+        padding: 20px;
         spacing: 12px;
         HorizontalLayout {
             spacing: 8px;
-            Text { text: "英雄出裝指南"; color: #163941; font-size: 28px; font-weight: 700; }
-            Button {
-                text: "大亂鬥";
-                primary: !root.ranked;
+            HorizontalLayout {
+                spacing: 3px;
+                for h in [14px, 26px, 20px]: Rectangle {
+                    width: 6px; height: h; background: #5383e8; border-radius: 3px;
+                }
+            }
+            Label { text: "英雄出裝指南"; font-size: 25px; font-weight: 700; }
+            Rectangle { width: 12px; }
+            Action {
+                text: "大亂鬥"; active: !root.ranked;
                 enabled: !root.busy;
                 clicked => { root.ranked = false; }
             }
-            Button {
-                text: "積分";
-                primary: root.ranked;
+            Action {
+                text: "積分"; active: root.ranked;
                 enabled: !root.busy;
                 clicked => { root.ranked = true; }
             }
-            Button { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
+            Rectangle { horizontal-stretch: 1; }
+            Action { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
         }
         HorizontalLayout {
             spacing: 8px;
             search := LineEdit {
                 placeholder-text: "搜尋英雄 / ID";
                 enabled: !root.busy;
+                font-size: 18px;
                 edited(text) => { root.filter(text); }
+                accepted => { if (fetch-button.enabled) { fetch-button.clicked(); } }
             }
             hero := ComboBox {
-                min-width: 180px;
+                min-width: 190px;
                 model: root.champions;
                 enabled: !root.busy && root.champions.length > 0;
             }
@@ -93,37 +230,129 @@ export component App inherits Window {
                 current-index: 1;
                 enabled: root.ranked && !root.busy;
             }
-            Button {
-                text: "查詢";
-                primary: true;
+            fetch-button := Action {
+                text: "查詢"; active: true;
                 enabled: hero.enabled && hero.current-index >= 0;
                 clicked => { root.fetch(hero.current-index, root.ranked, lane.current-index, false); }
             }
-            Button {
-                text: "重新整理";
-                enabled: hero.enabled && hero.current-index >= 0;
+            Action {
+                text: "重新整理"; enabled: fetch-button.enabled;
                 clicked => { root.fetch(hero.current-index, root.ranked, lane.current-index, true); }
             }
         }
-        Text { text: root.status; color: #42635f; font-size: 16px; wrap: word-wrap; }
-        Text {
-            text: root.heading != "" ? root.heading : (root.ranked ? "積分" : "大亂鬥") + "  /  OP.GG";
-            color: #163941; font-size: 22px; font-weight: 600;
-        }
+        Caption { text: root.status; wrap: word-wrap; }
         HorizontalLayout {
-            spacing: 10px;
-            Metric { label: "勝率"; value: root.win == "" ? "—" : root.win; }
-            Metric { label: "選用率"; value: root.pick == "" ? "—" : root.pick; }
-            Metric { label: "樣本場次"; value: root.games == "" ? "—" : root.games; }
+            height: 88px;
+            spacing: 12px;
+            HorizontalLayout {
+                horizontal-stretch: 2;
+                spacing: 14px;
+                if root.portrait.width > 0: Picture {
+                    size: 84px; icon: root.portrait;
+                    border-radius: 14px; border-color: #5383e8; border-width: 2px;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Label {
+                        text: root.heading == "" ? "選擇英雄" : root.heading;
+                        font-size: 27px; font-weight: 700;
+                    }
+                    Caption {
+                        color: #91b5ff;
+                        text: (root.heading != "" ? root.mode-label : (root.ranked ? "積分" : "大亂鬥")) + "   /   OP.GG";
+                    }
+                }
+            }
+            Metric { label: "勝率"; value: root.win; tint: #74e3c2; }
+            Metric { label: "選用率"; value: root.pick; tint: #91b5ff; }
+            Metric { label: "樣本場次"; value: root.games; }
         }
         ScrollView {
-            HorizontalLayout {
-                VerticalLayout {
-                    alignment: start;
-                    spacing: 5px;
-                    for label[i] in ["起手裝", "鞋子", "核心裝備", "第四件", "第五件", "第六件", "主系符文", "副系符文", "屬性碎片", "召喚師技能", "技能順序"]: Row {
-                        label: label;
-                        value: i < root.details.length ? root.details[i] : "";
+            VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                Card {
+                    HorizontalLayout {
+                        spacing: 8px; padding: 14px;
+                        Heading { text: "技能順序"; }
+                        if root.skills.length == 0: Caption { text: "—"; }
+                        for key[i] in root.skills: VerticalLayout {
+                            spacing: 3px;
+                            Caption { text: i + 1; horizontal-alignment: center; }
+                            Rectangle {
+                                height: 34px; border-radius: 6px;
+                                background: key == "Q" ? #325dad : key == "W" ? #166662 : key == "E" ? #614994 : #895222;
+                                Label { text: key; horizontal-alignment: center; font-weight: 700; }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 6;
+                        spacing: 12px;
+                        alignment: start;
+                        Card {
+                            VerticalLayout {
+                                padding: 16px; spacing: 12px;
+                                Heading { text: "推薦出裝"; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Caption { text: "起手裝"; }
+                                    Items { picks: root.loadout.starter; horizontal-stretch: 3; }
+                                    Rectangle { width: 1px; background: #32435e; }
+                                    Caption { text: "鞋子"; }
+                                    Items { picks: root.loadout.boots; horizontal-stretch: 1; }
+                                }
+                                Rectangle { height: 1px; background: #32435e; }
+                                Caption { text: "核心裝備"; }
+                                Items { picks: root.loadout.core; ordered: true; }
+                            }
+                        }
+                        Card {
+                            VerticalLayout {
+                                padding: 16px; spacing: 12px;
+                                Heading { text: "後續裝備選項"; }
+                                Options { title: "第四件"; picks: root.loadout.fourth; }
+                                Options { title: "第五件"; picks: root.loadout.fifth; }
+                                Options { title: "第六件"; picks: root.loadout.sixth; }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 5;
+                        spacing: 12px;
+                        alignment: start;
+                        Card {
+                            VerticalLayout {
+                                padding: 16px; spacing: 12px;
+                                Heading { text: "符文配置"; }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    RuneTree { title: "主系符文"; picks: root.loadout.primary; tint: #ff969c; }
+                                    Rectangle { width: 1px; background: #32435e; }
+                                    RuneTree { title: "副系符文"; picks: root.loadout.secondary; tint: #f6cd82; }
+                                }
+                                Caption { text: "屬性碎片"; }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    if root.mods.length == 0: Caption { text: "—"; }
+                                    for mod in root.mods: Chip { text: mod; compact: true; }
+                                }
+                            }
+                        }
+                        Card {
+                            VerticalLayout {
+                                padding: 16px; spacing: 12px;
+                                Heading { text: "召喚師技能"; }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    if root.loadout.spells.length == 0: Caption { text: "—"; }
+                                    for spell in root.loadout.spells: Chip { text: spell.name; icon: spell.icon; }
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -4,6 +4,7 @@ use std::{
     env, fs,
     io::ErrorKind,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -11,6 +12,19 @@ use std::{
 struct Entry<T> {
     timestamp: u64,
     data: T,
+}
+
+pub(super) fn save(path: &Path, bytes: &[u8]) -> Result<()> {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    fs::create_dir_all(path.parent().ok_or("快取路徑錯誤")?)?;
+    let temp = path.with_extension(format!(
+        "{}-{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::write(&temp, bytes)?;
+    fs::rename(temp, path)?;
+    Ok(())
 }
 
 pub struct Loaded<T> {
@@ -55,18 +69,14 @@ pub(super) fn load<T: Serialize + DeserializeOwned>(
         }
     }
     let data = fetch()?;
-    let save = || -> Result<()> {
+    let persist = || -> Result<()> {
         let bytes = serde_json::to_vec(&Entry {
             timestamp: now()?,
             data: &data,
         })?;
-        fs::create_dir_all(path.parent().ok_or("快取路徑錯誤")?)?;
-        let temp = path.with_extension(format!("{}.tmp", std::process::id()));
-        fs::write(&temp, bytes)?;
-        fs::rename(temp, path)?;
-        Ok(())
+        save(path, &bytes)
     };
-    let status = match save() {
+    let status = match persist() {
         Ok(()) => "已更新".into(),
         Err(e) => format!("無法儲存快取：{e}"),
     };

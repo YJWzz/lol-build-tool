@@ -6,11 +6,11 @@ edition = "2024"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-slint = { version = "=1.9.2", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "software-renderer-systemfonts", "compat-1-2"] }
 ureq = { version = "3.6", features = ["platform-verifier"] }
 
 [build-dependencies]
-slint-build = "=1.9.2"
+slint-build = "=1.19.1"
 
 [profile.dev]
 debug = 0
