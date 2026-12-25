@@ -15,8 +15,8 @@ shows the fallback sorted by tier and descending win rate. Search filters both t
 selector. Click a row to load that champion's ARAM build.
 
 The dark dashboard pairs the champion portrait with win rate, pick rate and
-games played. **出裝** shows starting sets and boots side by side, followed
-by core sequences, alternatives for slots 4–6, runes, shards and spells.
+games played. **出裝** leads with core sequences, followed by starting sets
+and boots side by side, alternatives for slots 4–6, runes, shards and spells.
 **推薦** rows preserve OP.GG or Mayhem item sequences. When Mayhem reports
 individual items rather than sets, **搭配建議** shows possible combinations,
 not measured builds: popular items replace the third core slot, and
@@ -27,7 +27,8 @@ Use **重新整理** to get these choices for older cached builds.
 In ARAM, **強化符文** opens a scrollable
 list of icons, grades and names. Combine **全部 / 銀 / 黃金 / 稜鏡** with
 **搜尋強化符文** to narrow the list. Scroll back to the top to restore
-the portrait and tabs. Switching to ranked returns to **出裝**.
+the full portrait and stats. Tabs remain available while scrolling.
+Switching to ranked returns to **出裝**.
 
 ### Augment grades and rarity
 
@@ -101,7 +102,7 @@ of an uncached selection requires Internet access. No account, key, game
 client, daemon or polling is involved.
 
 `src/source/icons.rs` fetches the displayed build's Data Dragon PNGs.
-Tier portraits load on demand and use 36 × 36 thumbnails.
+Tier portraits load on demand and use 44 × 44 thumbnails.
 Visible augment rows reuse cached PNGs, then try the Mayhem `iconUrl`.
 For fallback icons, `augment-icons.tsv` maps platform IDs from
 CommunityDragon's `game/maps/modespecificdata/kiwi.bin.json` to case-sensitive
@@ -119,8 +120,8 @@ Slint with winit and only the CPU software renderer avoids a browser process,
 GPU renderer and JavaScript runtime. Slint 1.19 uses Swash for system fonts
 instead of eagerly processing all glyph outlines in a large CJK font.
 Workers fetch builds and decode icons, shrinking augments and
-runes before handing them to Slint. No game artwork is embedded. At 100% scaling a 696 × 840 32-bit
-surface uses about 2.2 MiB. A 64 × 64 RGBA item costs 16 KiB and a
+runes before handing them to Slint. No game artwork is embedded. At 100% scaling a 760 × 880 32-bit
+surface uses about 2.6 MiB. A 64 × 64 RGBA item costs 16 KiB and a
 48 × 48 augment costs 9 KiB decoded. Buffers, fonts, executable pages
 and TLS add overhead.
 The Windows goal is under 50 MB, not a hard limit. For a comparable reading,

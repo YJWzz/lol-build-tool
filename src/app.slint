@@ -12,29 +12,35 @@ export struct Loadout {
     primary: [Pick], secondary: [Pick], spells: [Pick],
 }
 
+global Ink {
+    out property <color> base: #0c121b;
+    out property <color> surface: #141e2a;
+    out property <color> hover: #233141;
+    out property <color> text: #f4f3ed;
+    out property <color> muted: #a6b2c1;
+    out property <color> gold: #e6c383;
+}
+
 component Label inherits Text {
-    color: #edf3ff;
+    color: Ink.text;
     vertical-alignment: center;
 }
 
 component Caption inherits Label {
-    color: #a6b6d0;
-    font-size: 16px;
-}
-
-component Card inherits Rectangle {
-    background: #172238;
-    border-radius: 12px;
+    color: Ink.muted;
+    font-size: 15px;
 }
 
 component Action inherits Rectangle {
     in property <string> text;
     in property <bool> active;
+    in property <bool> primary;
     in property <bool> enabled: true;
     callback clicked();
     height: 42px;
-    border-radius: 8px;
-    background: active ? (area.has-hover ? #6796fa : #5383e8) : (area.has-hover ? #304365 : #21314c);
+    border-radius: 5px;
+    background: primary ? (area.has-hover ? #f4d59d : Ink.gold)
+        : active ? #373128 : area.has-hover ? Ink.hover : transparent;
     opacity: enabled ? 1 : 0.55;
     accessible-role: button;
     accessible-label: text;
@@ -42,7 +48,11 @@ component Action inherits Rectangle {
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
-        Label { text: root.text; font-weight: 600; horizontal-alignment: center; }
+        Label {
+            text: root.text; horizontal-alignment: center;
+            font-size: 17px; font-weight: root.primary || root.active ? 700 : 400;
+            color: root.primary ? Ink.base : root.active ? Ink.gold : area.has-hover ? Ink.text : Ink.muted;
+        }
     }
     area := TouchArea {
         enabled: root.enabled;
@@ -51,20 +61,14 @@ component Action inherits Rectangle {
     }
 }
 
-component Metric inherits Card {
-    horizontal-stretch: 1;
+component Metric inherits HorizontalLayout {
     in property <string> label;
     in property <string> value;
-    in property <color> tint: #f3f6ff;
-    VerticalLayout {
-        padding-left: 12px;
-        spacing: 3px;
-        alignment: center;
-        Caption { text: root.label; }
-        Label {
-            text: root.value == "" ? "—" : root.value;
-            color: root.tint; font-size: 22px; font-weight: 700;
-        }
+    spacing: 9px;
+    Caption { text: root.label; font-size: 16px; }
+    Label {
+        text: root.value == "" ? "—" : root.value;
+        font-size: 22px; font-weight: 600;
     }
 }
 
@@ -72,30 +76,23 @@ component Picture inherits Rectangle {
     in property <image> icon;
     in property <length> size: 36px;
     width: size; height: size;
-    background: #0c1423;
-    border-radius: 7px;
+    background: Ink.base;
+    border-radius: 5px;
     clip: true;
     Image { width: 100%; height: 100%; source: root.icon; image-fit: contain; }
 }
 
-component Heading inherits HorizontalLayout {
-    in property <string> text;
-    spacing: 9px;
-    horizontal-stretch: 0;
-    alignment: start;
-    VerticalLayout {
-        alignment: center;
-        Rectangle { width: 4px; height: 20px; border-radius: 2px; background: #5383e8; }
-    }
-    Label { text: root.text; font-size: 20px; font-weight: 700; }
+component Heading inherits Label {
+    font-size: 21px;
+    font-weight: 700;
 }
 
 component ItemIcon inherits Rectangle {
     in property <Pick> pick;
-    width: 38px; height: 38px;
+    width: 42px; height: 42px;
     accessible-role: image;
     accessible-label: pick.name;
-    Picture { icon: root.pick.icon; size: 38px; }
+    Picture { icon: root.pick.icon; size: 42px; }
     if pick.icon.width == 0: Caption {
         text: root.pick.name; font-size: 12px; horizontal-alignment: center;
         wrap: char-wrap; overflow: elide;
@@ -105,15 +102,17 @@ component ItemIcon inherits Rectangle {
 component Items inherits HorizontalLayout {
     in property <[Pick]> picks;
     in property <bool> ordered;
+    in property <length> name-width;
     alignment: start;
     spacing: 10px;
     if root.picks.length == 0: Caption { text: "—"; }
     for item[i] in root.picks: HorizontalLayout {
         spacing: 10px;
-        if root.ordered && i > 0: Caption { text: ">"; font-weight: 700; }
+        if root.ordered && i > 0: Caption { text: "›"; font-size: 23px; }
         ItemIcon { pick: item; }
         if root.ordered: Label {
-            text: item.name; font-size: 14px; width: root.picks.length > 3 ? 56px : 90px; overflow: elide;
+            text: item.name; font-size: 17px; width: root.picks.length > 3 ? 58px : root.name-width;
+            wrap: char-wrap;
         }
     }
 }
@@ -121,12 +120,13 @@ component Items inherits HorizontalLayout {
 component Sequence inherits HorizontalLayout {
     in property <ItemRow> entry;
     in property <bool> ordered;
+    in property <length> name-width;
     spacing: 8px;
-    Items { picks: root.entry.picks; ordered: root.ordered; }
+    Items { picks: root.entry.picks; ordered: root.ordered; name-width: root.name-width; }
     Rectangle { horizontal-stretch: 1; }
     Caption {
         text: root.entry.suggested ? "搭配建議" : "推薦";
-        font-size: 14px; color: root.entry.suggested ? #a6b6d0 : #74e3c2;
+        color: root.entry.suggested ? Ink.muted : Ink.gold;
     }
 }
 
@@ -138,26 +138,26 @@ component TierLine inherits Rectangle {
     private property <int> rank: entry.rank;
     init => { root.request(rank); }
     changed rank => { root.request(rank); }
-    height: 52px;
-    background: area.has-hover ? #263c60 : #172238;
+    height: 64px;
+    background: area.has-hover ? Ink.hover : Ink.surface;
     accessible-role: button;
     accessible-label: entry.name;
     accessible-action-default => { if (enabled) { root.choose(entry.alias); } }
     HorizontalLayout {
-        padding-left: 12px; padding-right: 12px; spacing: 12px;
+        padding-left: 16px; padding-right: 16px; spacing: 18px;
         Caption { text: root.rank; width: 44px; horizontal-alignment: center; }
         VerticalLayout {
             alignment: center;
-            Picture { icon: root.entry.icon; size: 36px; border-radius: 18px; }
+            Picture { icon: root.entry.icon; size: 44px; }
         }
-        Label { text: root.entry.name; horizontal-stretch: 1; }
+        Label { text: root.entry.name; font-size: 20px; horizontal-stretch: 1; }
         Rectangle {
             width: 76px;
             Path {
-                x: 24px; y: 10px; width: 28px; height: 32px;
+                x: 24px; y: 16px; width: 28px; height: 32px;
                 commands: "M 0 0 H 28 V 16 Q 28 26 14 32 Q 0 26 0 16 Z";
-                fill: root.entry.tier == 1 ? #70bbff : root.entry.tier == 2 ? #74e3c2
-                    : root.entry.tier == 3 ? #ffd17e : root.entry.tier == 4 ? #ccabff : #abb9d1;
+                fill: root.entry.tier == 1 ? Ink.gold : root.entry.tier == 2 ? #91c5bf
+                    : root.entry.tier == 3 ? #96b4d3 : root.entry.tier == 4 ? #b4a5bb : Ink.muted;
             }
             Label {
                 text: root.entry.tier; color: #0c1424; font-weight: 700;
@@ -165,8 +165,8 @@ component TierLine inherits Rectangle {
             }
         }
         if root.entry.win != "": Label { text: root.entry.win; width: 100px; horizontal-alignment: center; }
+        Caption { text: "›"; width: 22px; font-size: 25px; color: area.has-hover ? Ink.gold : #728193; }
     }
-    Rectangle { y: parent.height - 1px; height: 1px; background: #2b3950; }
     area := TouchArea {
         enabled: root.enabled; mouse-cursor: pointer;
         clicked => { root.choose(root.entry.alias); }
@@ -184,7 +184,6 @@ component Options inherits HorizontalLayout {
 component RuneTree inherits VerticalLayout {
     in property <[Pick]> picks;
     in property <string> title;
-    in property <color> tint;
     spacing: 8px;
     alignment: start;
     Caption { text: root.title; }
@@ -199,7 +198,7 @@ component RuneTree inherits VerticalLayout {
         }
         Label {
             text: rune.name;
-            color: i == 0 ? root.tint : #edf3ff;
+            color: i == 0 ? Ink.gold : Ink.text;
             font-weight: i == 0 ? 700 : 400;
             wrap: word-wrap;
             horizontal-stretch: 1;
@@ -211,15 +210,16 @@ component PageTab inherits Rectangle {
     in property <string> text;
     in property <bool> active;
     callback clicked();
-    width: 116px;
+    width: 104px;
     accessible-role: button;
     accessible-label: text;
     accessible-action-default => { root.clicked(); }
     Label {
         text: root.text; horizontal-alignment: center; font-weight: 700;
-        color: root.active ? #91b5ff : area.has-hover ? #edf3ff : #a6b6d0;
+        color: root.active ? Ink.gold : area.has-hover ? Ink.text : Ink.muted;
+        font-size: 20px;
     }
-    if active: Rectangle { y: parent.height - 3px; height: 3px; background: #6698ff; }
+    if active: Rectangle { y: parent.height - 2px; height: 2px; background: Ink.gold; }
     area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -229,36 +229,40 @@ component AugmentLine inherits Rectangle {
     private property <int> slot: augment.slot;
     init => { root.request(root.slot); }
     changed slot => { root.request(root.slot); }
-    height: 62px;
-    background: #172238;
+    height: 68px;
+    background: Ink.surface;
     HorizontalLayout {
-        padding-left: 16px; padding-right: 16px; spacing: 14px;
+        padding-left: 20px; padding-right: 26px; spacing: 18px;
         VerticalLayout {
             alignment: center;
-            Picture { size: 42px; icon: root.augment.icon; }
+            Picture { size: 48px; icon: root.augment.icon; }
+        }
+        Label { text: root.augment.name; font-size: 19px; horizontal-stretch: 1; overflow: elide; }
+        Caption {
+            text: root.augment.rarity == 1 ? "銀" : root.augment.rarity == 2 ? "黃金"
+                : root.augment.rarity == 3 ? "稜鏡" : "";
+            width: 64px; horizontal-alignment: center;
         }
         VerticalLayout {
             alignment: center;
             Rectangle {
                 width: 28px; height: 28px; border-radius: 6px;
-                background: root.augment.grade == "S" ? #ff969c : root.augment.grade == "A" ? #80e5c1
-                    : root.augment.grade == "B" ? #91b5ff : #abb9d1;
+                background: root.augment.grade == "S" ? Ink.gold : root.augment.grade == "A" ? #91c5bf
+                    : root.augment.grade == "B" ? #96b4d3 : Ink.muted;
                 Label {
                     text: root.augment.grade; color: #111a2b;
                     font-weight: 700; horizontal-alignment: center;
                 }
             }
         }
-        Label { text: root.augment.name; horizontal-stretch: 1; overflow: elide; }
     }
-    Rectangle { y: parent.height - 1px; height: 1px; background: #2b3950; }
 }
 
 component Chip inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <bool> compact;
-    background: #243655;
+    background: Ink.hover;
     border-radius: 7px;
     HorizontalLayout {
         padding: 6px;
@@ -273,14 +277,14 @@ component Chip inherits Rectangle {
 
 export component App inherits Window {
     title: "英雄出裝指南";
-    preferred-width: 696px;
-    preferred-height: 840px;
+    preferred-width: 760px;
+    preferred-height: 880px;
     min-width: 660px;
     min-height: 520px;
     default-font-size: 18px;
     in property <string> font-family: "Microsoft JhengHei UI";
     default-font-family: root.font-family;
-    background: #0c1424;
+    background: Ink.base;
     init => { Palette.color-scheme = ColorScheme.dark; }
     in property <[string]> champions;
     in property <bool> busy;
@@ -305,7 +309,7 @@ export component App inherits Window {
     callback choose(string);
     private property <bool> show-tiers: true;
     in-out property <length> augment-y;
-    private property <bool> collapsed: show-augments && augment-y < -24px && augments.length * 62px > root.height - 180px;
+    private property <bool> collapsed: show-augments && augment-y < -24px && augments.length * 68px > root.height - 180px;
     in property <[string]> mods;
     in-out property <int> selected <=> hero.current-index;
     out property <string> query: search.text;
@@ -316,17 +320,19 @@ export component App inherits Window {
 
     VerticalLayout {
         x: 0px; y: 0px; width: 100%; height: 100%;
-        padding: 14px;
-        spacing: 10px;
+        padding: 24px;
+        padding-top: 14px; padding-bottom: 12px;
+        spacing: 12px;
         HorizontalLayout {
-            spacing: 8px;
-            HorizontalLayout {
-                spacing: 3px;
-                for h in [14px, 26px, 20px]: Rectangle {
-                    width: 6px; height: h; background: #5383e8; border-radius: 3px;
+            spacing: 4px;
+            Action {
+                text: "英雄排行"; active: root.show-tiers; enabled: !root.busy;
+                clicked => {
+                    root.ranked = false;
+                    root.show-tiers = !root.show-tiers;
+                    root.show-augments = false;
                 }
             }
-            Label { text: "英雄出裝指南"; font-size: 25px; font-weight: 700; }
             Action {
                 text: "大亂鬥"; active: !root.ranked && !root.show-tiers;
                 enabled: !root.busy;
@@ -337,21 +343,14 @@ export component App inherits Window {
                 enabled: !root.busy;
                 clicked => { root.show-tiers = false; root.show-augments = false; root.ranked = true; }
             }
-            Action {
-                text: "英雄排行"; active: root.show-tiers; enabled: !root.busy;
-                clicked => {
-                    root.ranked = false;
-                    root.show-tiers = !root.show-tiers;
-                    root.show-augments = false;
-                }
-            }
             Rectangle { horizontal-stretch: 1; }
             Action { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: 10px;
+            height: 44px;
             search := LineEdit {
-                placeholder-text: "搜尋英雄 / ID";
+                placeholder-text: "搜尋英雄名稱或 ID";
                 horizontal-stretch: 1;
                 enabled: !root.busy;
                 font-size: 18px;
@@ -359,7 +358,7 @@ export component App inherits Window {
                 accepted => { if (fetch-button.enabled) { fetch-button.clicked(); } }
             }
             hero := ComboBox {
-                min-width: 156px;
+                width: root.ranked ? 168px : 210px;
                 model: root.champions;
                 enabled: !root.busy && root.champions.length > 0;
             }
@@ -371,7 +370,7 @@ export component App inherits Window {
                 enabled: root.ranked && !root.busy;
             }
             fetch-button := Action {
-                text: "查詢"; active: true;
+                text: "查詢"; primary: true; width: 84px;
                 enabled: hero.enabled && hero.current-index >= 0;
                 clicked => { root.show-tiers = false; root.fetch(hero.current-index, root.ranked, lane.current-index, false); }
             }
@@ -380,19 +379,19 @@ export component App inherits Window {
                 clicked => { root.show-tiers = false; root.fetch(hero.current-index, root.ranked, lane.current-index, true); }
             }
         }
-        Caption { text: root.status; wrap: word-wrap; }
         if root.show-tiers: VerticalLayout {
-            spacing: 8px;
+            padding-top: 14px;
+            spacing: 12px;
             HorizontalLayout {
                 spacing: 12px;
-                Heading { text: "大亂鬥 · 大混戰英雄排行"; }
+                Heading { text: "大混戰英雄排行"; font-size: 32px; }
                 Caption { text: root.tier-status; horizontal-alignment: right; horizontal-stretch: 1; wrap: word-wrap; }
             }
             HorizontalLayout {
-                padding-left: 12px; padding-right: 12px; spacing: 12px;
-                Caption { text: "#"; width: 44px; horizontal-alignment: center; }
+                padding-left: 16px; padding-right: 56px; spacing: 18px;
+                Caption { text: "排名"; width: 44px; horizontal-alignment: center; }
                 Caption { text: "英雄"; horizontal-stretch: 1; }
-                Caption { text: "段位"; width: 76px; horizontal-alignment: center; }
+                Caption { text: "強度"; width: 76px; horizontal-alignment: center; }
                 if root.show-win-rates: Caption { text: "勝率"; width: 100px; horizontal-alignment: center; }
             }
             if root.query != "" && root.rankings.length == 0: Caption {
@@ -407,36 +406,54 @@ export component App inherits Window {
             }
         }
         if !root.show-tiers && !root.collapsed: HorizontalLayout {
-            height: 72px;
-            spacing: 12px;
-            HorizontalLayout {
-                horizontal-stretch: 2;
-                spacing: 14px;
-                if root.portrait.width > 0: Picture {
-                    size: 72px; icon: root.portrait;
-                    border-radius: 14px; border-color: #5383e8; border-width: 2px;
+            height: 134px;
+            padding-top: 14px;
+            spacing: 24px;
+            if root.portrait.width > 0: Rectangle {
+                width: 120px; height: 120px;
+                clip: true;
+                Image { source: root.portrait; x: -6px; y: -6px; width: 132px; height: 132px; }
+                Path {
+                    x: 96px; y: 96px; width: 24px; height: 24px;
+                    commands: "M 0 24 L 24 0 V 24 Z"; fill: Ink.base;
                 }
-                VerticalLayout {
-                    alignment: center;
-                    Label {
-                        text: root.heading == "" ? "選擇英雄" : root.heading;
-                        font-size: 23px; font-weight: 700;
-                    }
-                    Caption {
-                        color: #91b5ff;
-                        text: (root.heading != "" ? root.mode-label : (root.ranked ? "積分" : "大亂鬥")) + "   /   OP.GG";
-                    }
+                Path {
+                    x: 95px; y: 95px; width: 24px; height: 24px;
+                    commands: "M 0 24 L 24 0"; stroke: Ink.gold; stroke-width: 2px;
                 }
             }
-            if !root.show-augments: Metric { label: "勝率"; value: root.win; tint: #74e3c2; }
-            if !root.show-augments: Metric { label: "選用率"; value: root.pick; tint: #91b5ff; }
-            if !root.show-augments: Metric { label: "樣本場次"; value: root.games; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 18px;
+                    Label {
+                        text: root.heading == "" ? "選擇英雄" : root.heading;
+                        font-size: 40px; font-weight: 700; overflow: elide;
+                    }
+                    Caption {
+                        text: root.heading != "" ? root.mode-label : (root.ranked ? "積分" : "大亂鬥");
+                        color: Ink.gold; font-size: 17px;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                if root.heading != "": HorizontalLayout {
+                    alignment: start;
+                    spacing: 32px;
+                    Metric { label: "勝率"; value: root.win; }
+                    Metric { label: "選用率"; value: root.pick; }
+                    Metric { label: "場次"; value: root.games; }
+                }
+                if root.heading == "": Caption {
+                    text: "搜尋英雄後按「查詢」，或從英雄排行直接選擇。";
+                }
+            }
         }
-        if !root.show-tiers && !root.collapsed: Rectangle {
-            height: 38px;
-            Rectangle { y: parent.height - 1px; height: 1px; background: #32435e; }
+        if !root.show-tiers && root.heading != "": Rectangle {
+            height: 46px;
             HorizontalLayout {
                 alignment: start;
+                if root.collapsed: Heading { text: root.heading; }
                 PageTab {
                     text: "出裝"; active: !root.show-augments;
                     clicked => { root.show-augments = false; }
@@ -447,12 +464,12 @@ export component App inherits Window {
                 }
             }
         }
-        if root.show-augments: VerticalLayout {
+        if root.show-augments && root.heading != "": VerticalLayout {
             spacing: 12px;
             HorizontalLayout {
                 spacing: 16px;
                 Rectangle {
-                    width: 328px; height: 48px; border-radius: 10px; background: #21314c;
+                    width: 326px; height: 48px; border-radius: 6px; background: Ink.surface;
                     HorizontalLayout {
                         padding: 3px;
                         for label[i] in ["全部", "銀", "黃金", "稜鏡"]: Action {
@@ -484,61 +501,59 @@ export component App inherits Window {
                 }
             }
         }
-        if !root.show-tiers && !root.show-augments: ScrollView {
-            VerticalLayout {
-                alignment: start;
-                spacing: 10px;
-                HorizontalLayout {
-                    spacing: 10px;
-                    Card {
-                        horizontal-stretch: 1;
+        if !root.show-tiers && root.heading == "": Rectangle { vertical-stretch: 1; }
+        if !root.show-tiers && !root.show-augments && root.heading != "": Rectangle {
+            background: Ink.surface;
+            border-radius: 8px;
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    padding: 20px;
+                    spacing: 28px;
+                    VerticalLayout {
+                        spacing: 14px;
+                        Heading { text: "核心裝備"; }
+                        if root.loadout.core.length == 0: Caption { text: "—"; }
+                        for row in root.loadout.core: Sequence {
+                            entry: row; ordered: true;
+                            name-width: min(128px, (root.width - 440px) / 3);
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 60px;
                         VerticalLayout {
-                            padding: 14px; spacing: 8px; alignment: start;
+                            horizontal-stretch: 1;
+                            spacing: 12px; alignment: start;
                             Heading { text: "起始裝備"; }
                             if root.loadout.starter.length == 0: Caption { text: "—"; }
                             for row in root.loadout.starter: Sequence { entry: row; }
                         }
-                    }
-                    Card {
-                        horizontal-stretch: 1;
                         VerticalLayout {
-                            padding: 14px; spacing: 8px; alignment: start;
+                            horizontal-stretch: 1;
+                            spacing: 12px; alignment: start;
                             Heading { text: "鞋子"; }
                             if root.loadout.boots.length == 0: Caption { text: "—"; }
                             for boot in root.loadout.boots: HorizontalLayout {
                                 spacing: 10px;
                                 ItemIcon { pick: boot; }
-                                Label { text: boot.name; font-size: 16px; horizontal-stretch: 1; }
+                                Label { text: boot.name; font-size: 17px; horizontal-stretch: 1; }
                             }
                         }
                     }
-                }
-                Card {
                     VerticalLayout {
-                        padding: 14px; spacing: 10px;
-                        Heading { text: "核心裝備"; }
-                        if root.loadout.core.length == 0: Caption { text: "—"; }
-                        for row in root.loadout.core: Sequence { entry: row; ordered: true; }
-                    }
-                }
-                Card {
-                    VerticalLayout {
-                        padding: 14px; spacing: 10px;
+                        spacing: 12px;
                         Heading { text: "後續裝備選項"; }
                         Options { title: "第四件"; picks: root.loadout.fourth; }
                         Options { title: "第五件"; picks: root.loadout.fifth; }
                         Options { title: "第六件"; picks: root.loadout.sixth; }
                     }
-                }
-                Card {
                     VerticalLayout {
-                        padding: 14px; spacing: 12px;
+                        spacing: 12px;
                         Heading { text: "符文配置"; }
                         HorizontalLayout {
                             spacing: 12px;
-                            RuneTree { title: "主系符文"; picks: root.loadout.primary; tint: #ff969c; }
-                            Rectangle { width: 1px; background: #32435e; }
-                            RuneTree { title: "副系符文"; picks: root.loadout.secondary; tint: #f6cd82; }
+                            RuneTree { title: "主系符文"; picks: root.loadout.primary; }
+                            RuneTree { title: "副系符文"; picks: root.loadout.secondary; }
                         }
                         Caption { text: "屬性碎片"; }
                         HorizontalLayout {
@@ -547,10 +562,8 @@ export component App inherits Window {
                             for mod in root.mods: Chip { text: mod; compact: true; }
                         }
                     }
-                }
-                Card {
                     VerticalLayout {
-                        padding: 14px; spacing: 12px;
+                        spacing: 12px;
                         Heading { text: "召喚師技能"; }
                         HorizontalLayout {
                             spacing: 10px;
@@ -561,5 +574,6 @@ export component App inherits Window {
                 }
             }
         }
+        Caption { text: root.status; wrap: word-wrap; }
     }
 }

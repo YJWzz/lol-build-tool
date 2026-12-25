@@ -294,7 +294,7 @@ fn load_icons(
             // Keep large PNGs out of Slint's path cache.
             let pixels = match image::open(&path) {
                 Ok(image) => match job {
-                    Icon::TierPortrait(..) => image.thumbnail(36, 36),
+                    Icon::TierPortrait(..) => image.thumbnail(44, 44),
                     Icon::Augment { .. } => image.thumbnail(48, 48),
                     Icon::Rune(..) => image.thumbnail(48, 48),
                     _ => image,
@@ -385,7 +385,11 @@ fn load_roster(ui: &App, refresh: bool) {
                         s.filter(&ui, &ui.get_query());
                     });
                     ui.set_status(
-                        format!("英雄名單：{} · 選擇英雄後按「查詢」", list.status).into(),
+                        format!(
+                            "英雄名單：{} · 點選排行中的英雄，或搜尋後按「查詢」",
+                            list.status
+                        )
+                        .into(),
                     );
                     ui.set_tier_status("正在讀取大混戰排行…".into());
                 }
