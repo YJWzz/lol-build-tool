@@ -1,0 +1,132 @@
+import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+
+component Metric inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    background: #163941;
+    border-radius: 12px;
+    height: 84px;
+    VerticalLayout {
+        padding: 12px;
+        Text { text: root.label; color: #aed6ce; font-size: 16px; }
+        Text { text: root.value; color: #ffffff; font-size: 26px; font-weight: 700; }
+    }
+}
+
+component Row inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    min-height: 48px;
+    background: #ffffff;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        Text { text: root.label; width: 102px; color: #30655f; font-weight: 600; }
+        Text {
+            text: root.value == "" ? "—" : root.value;
+            color: #19333c;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+export component App inherits Window {
+    title: "英雄出裝指南";
+    preferred-width: 820px;
+    preferred-height: 900px;
+    min-width: 710px;
+    min-height: 520px;
+    default-font-size: 18px;
+    background: #eff4f3;
+    in property <[string]> champions;
+    in property <bool> busy;
+    in property <string> status;
+    in property <string> heading;
+    in property <string> win;
+    in property <string> pick;
+    in property <string> games;
+    in property <[string]> details;
+    in-out property <int> selected <=> hero.current-index;
+    out property <string> query: search.text;
+    callback filter(string);
+    callback reload();
+    private property <bool> ranked: false;
+    callback fetch(int, bool, int, bool);
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: "英雄出裝指南"; color: #163941; font-size: 28px; font-weight: 700; }
+            Button {
+                text: "大亂鬥";
+                primary: !root.ranked;
+                enabled: !root.busy;
+                clicked => { root.ranked = false; }
+            }
+            Button {
+                text: "積分";
+                primary: root.ranked;
+                enabled: !root.busy;
+                clicked => { root.ranked = true; }
+            }
+            Button { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            search := LineEdit {
+                placeholder-text: "搜尋英雄 / ID";
+                enabled: !root.busy;
+                edited(text) => { root.filter(text); }
+            }
+            hero := ComboBox {
+                min-width: 180px;
+                model: root.champions;
+                enabled: !root.busy && root.champions.length > 0;
+            }
+            lane := ComboBox {
+                visible: root.ranked;
+                model: ["上路", "中路", "打野", "下路", "輔助"];
+                current-index: 1;
+                enabled: root.ranked && !root.busy;
+            }
+            Button {
+                text: "查詢";
+                primary: true;
+                enabled: hero.enabled && hero.current-index >= 0;
+                clicked => { root.fetch(hero.current-index, root.ranked, lane.current-index, false); }
+            }
+            Button {
+                text: "重新整理";
+                enabled: hero.enabled && hero.current-index >= 0;
+                clicked => { root.fetch(hero.current-index, root.ranked, lane.current-index, true); }
+            }
+        }
+        Text { text: root.status; color: #42635f; font-size: 16px; wrap: word-wrap; }
+        Text {
+            text: root.heading != "" ? root.heading : (root.ranked ? "積分" : "大亂鬥") + "  /  OP.GG";
+            color: #163941; font-size: 22px; font-weight: 600;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Metric { label: "勝率"; value: root.win == "" ? "—" : root.win; }
+            Metric { label: "選用率"; value: root.pick == "" ? "—" : root.pick; }
+            Metric { label: "樣本場次"; value: root.games == "" ? "—" : root.games; }
+        }
+        ScrollView {
+            HorizontalLayout {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 5px;
+                    for label[i] in ["起手裝", "鞋子", "核心裝備", "第四件", "第五件", "第六件", "主系符文", "副系符文", "屬性碎片", "召喚師技能", "技能順序"]: Row {
+                        label: label;
+                        value: i < root.details.length ? root.details[i] : "";
+                    }
+                }
+            }
+        }
+    }
+}

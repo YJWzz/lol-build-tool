@@ -1,0 +1,9 @@
+class LolGetChampionAnalysis: champion,data
+class Data: summary,core_items,boots,starter_items,fourth_items,fifth_items,sixth_items,summoner_spells,runes,skills
+class Summary: average_stats
+class AverageStats: play,win_rate,pick_rate
+class CoreItems: ids_names
+class Runes: primary_page_name,primary_rune_names,secondary_page_name,secondary_rune_names,stat_mod_names
+class Skills: order
+
+LolGetChampionAnalysis("阿璃",Data(Summary(AverageStats(38120,0.53,0.08)),CoreItems(["盧登夥伴","黯影之炎","死亡之帽"]),CoreItems(["法師之靴"]),CoreItems(["失落之章","鞋子"]),[CoreItems(["虛空之杖"])],[CoreItems(["中婭沙漏"])],[CoreItems(["星河馳騁"])],CoreItems([4,32]),Runes("征服",["靈魂收割","血噬","恐懼紀念物","終焉獵人"],"精準",["氣定神閒","致命一擊"],[5007,5008,5001]),Skills(["Q","W","E","Q","Q","R"])))
