@@ -13,9 +13,27 @@ const CDN: &str = "https://ddragon.leagueoflegends.com/cdn";
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub enum Icon {
     Portrait(String),
+    Augment { id: u32, slot: usize },
     Item(String, Option<u32>),
     Rune(String, Option<u32>),
     Spell(String, Option<u32>),
+}
+
+// CommunityDragon game/maps/modespecificdata/kiwi.bin.json: AugmentPlatformId,
+// AugmentNameId without ARAM_, relative AugmentLargeIconPath, and rarity.
+fn augment_metadata(id: u32) -> Option<(&'static str, &'static str, i32)> {
+    let id = id.to_string();
+    include_str!("augment-icons.tsv").lines().find_map(|line| {
+        let (key, paths) = line.split_once('\t')?;
+        let (name, rest) = (key == id).then_some(paths)?.split_once('\t')?;
+        let (asset, rarity) = rest.split_once('\t')?;
+        Some((name, asset, rarity.parse().ok()?))
+    })
+}
+
+pub fn augment_rarity(id: u32) -> i32 {
+    // UI index zero is "all"; unknown IDs must not match a specific rarity.
+    augment_metadata(id).map_or(0, |(_, _, rarity)| rarity + 1)
 }
 
 type Index = BTreeMap<String, String>;
@@ -98,6 +116,25 @@ impl Icons {
 
     pub fn path(&self, icon: &Icon) -> Result<PathBuf> {
         let relative = match icon {
+            Icon::Augment { id, .. } => {
+                let path = self.root.join(format!("aram-augment/{id}.png"));
+                cached_png(&path, || {
+                    let (name, asset, _) = augment_metadata(*id).ok_or("找不到增幅圖示")?;
+                    let url = format!(
+                        "https://opgg-static.akamaized.net/meta/images/lol/latest/aram-augment/{name}_large.png"
+                    );
+                    self.download(url, 512_000).or_else(|e| {
+                        eprintln!("OP.GG 增幅圖示 {id}：{e}");
+                        self.download(
+                            format!(
+                                "https://raw.communitydragon.org/latest/game/assets/ux/{asset}"
+                            ),
+                            512_000,
+                        )
+                    })
+                })?;
+                return Ok(path);
+            }
             Icon::Portrait(id) => format!("champion/{id}.png"),
             Icon::Item(name, id) => {
                 let id = match id.or_else(|| name.parse().ok()) {
@@ -219,6 +256,33 @@ fn runes(bytes: &[u8]) -> Result<Index> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires live augment CDN access"]
+    fn live_augment_png() -> Result<()> {
+        let icons = Icons::new("1.0".into())?;
+        let bytes = icons.download(
+            "https://opgg-static.akamaized.net/meta/images/lol/latest/aram-augment/Goldrend_large.png".into(),
+            512_000,
+        )?;
+        assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+        Ok(())
+    }
+
+    #[test]
+    fn augment_icons_use_platform_ids_and_preserve_cdn_case() {
+        assert_eq!(
+            augment_metadata(1062).map(|(name, path, _)| (name, path)),
+            Some(("OmniSoul", "cherry/augments/icons/omnisoul_large.png"))
+        );
+        assert_eq!(
+            augment_metadata(3071),
+            Some(("BrassBlast", "kiwi/augments/icons/camo_large.png", 1))
+        );
+        assert_eq!(augment_rarity(1007), 1);
+        assert_eq!(augment_rarity(1001), 3);
+        assert_eq!(augment_rarity(u32::MAX), 0);
+    }
 
     #[test]
     fn indexes_ids_and_legacy_labels_without_arena_variants() -> Result<()> {

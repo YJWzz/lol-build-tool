@@ -1,5 +1,8 @@
-import { ComboBox, LineEdit, Palette, ScrollView } from "std-widgets.slint";
+import { ComboBox, LineEdit, ListView, Palette, ScrollView } from "std-widgets.slint";
 
+export struct AugmentRow {
+    name: string, grade: string, rarity: int, slot: int, icon: image,
+}
 export struct Pick { name: string, icon: image }
 export struct Loadout {
     starter: [Pick], boots: [Pick], core: [Pick],
@@ -18,7 +21,7 @@ component Caption inherits Label {
 }
 
 component Card inherits Rectangle {
-    background: #18243a;
+    background: #172238;
     border-radius: 12px;
 }
 
@@ -53,6 +56,7 @@ component Metric inherits Card {
     in property <color> tint: #f3f6ff;
     VerticalLayout {
         padding-left: 18px;
+        spacing: 3px;
         alignment: center;
         Caption { text: root.label; }
         Label {
@@ -69,7 +73,7 @@ component Picture inherits Rectangle {
     background: #0c1423;
     border-radius: 7px;
     clip: true;
-    Image { source: root.icon; image-fit: contain; }
+    Image { width: 100%; height: 100%; source: root.icon; image-fit: contain; }
 }
 
 component Heading inherits HorizontalLayout {
@@ -77,7 +81,10 @@ component Heading inherits HorizontalLayout {
     spacing: 9px;
     horizontal-stretch: 0;
     alignment: start;
-    Rectangle { width: 4px; height: 20px; border-radius: 2px; background: #5383e8; }
+    VerticalLayout {
+        alignment: center;
+        Rectangle { width: 4px; height: 20px; border-radius: 2px; background: #5383e8; }
+    }
     Label { text: root.text; font-size: 20px; font-weight: 700; }
 }
 
@@ -137,6 +144,53 @@ component RuneTree inherits VerticalLayout {
     }
 }
 
+component PageTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    width: 116px;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    Label {
+        text: root.text; horizontal-alignment: center; font-weight: 700;
+        color: root.active ? #91b5ff : area.has-hover ? #edf3ff : #a6b6d0;
+    }
+    if active: Rectangle { y: parent.height - 3px; height: 3px; background: #6698ff; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component AugmentLine inherits Rectangle {
+    in property <AugmentRow> augment;
+    callback request(int);
+    private property <int> slot: augment.slot;
+    init => { root.request(root.slot); }
+    changed slot => { root.request(root.slot); }
+    height: 62px;
+    background: #172238;
+    HorizontalLayout {
+        padding-left: 16px; padding-right: 16px; spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Picture { size: 42px; icon: root.augment.icon; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 28px; height: 28px; border-radius: 6px;
+                background: root.augment.grade == "S" ? #ff969c : root.augment.grade == "A" ? #80e5c1
+                    : root.augment.grade == "B" ? #91b5ff : #abb9d1;
+                Label {
+                    text: root.augment.grade; color: #111a2b;
+                    font-weight: 700; horizontal-alignment: center;
+                }
+            }
+        }
+        Label { text: root.augment.name; horizontal-stretch: 1; overflow: elide; }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: #2b3950; }
+}
+
 component Chip inherits Rectangle {
     in property <string> text;
     in property <image> icon;
@@ -163,7 +217,7 @@ export component App inherits Window {
     default-font-size: 18px;
     in property <string> font-family: "Microsoft JhengHei UI";
     default-font-family: root.font-family;
-    background: #0e1626;
+    background: #0c1424;
     init => { Palette.color-scheme = ColorScheme.dark; }
     in property <[string]> champions;
     in property <bool> busy;
@@ -175,6 +229,12 @@ export component App inherits Window {
     in property <string> pick;
     in property <string> games;
     in property <Loadout> loadout;
+    in property <[AugmentRow]> augments;
+    private property <bool> show-augments;
+    out property <int> rarity;
+    out property <string> augment-query;
+    callback filter-augments();
+    callback request-icon(int);
     in property <[string]> skills;
     in property <[string]> mods;
     in-out property <int> selected <=> hero.current-index;
@@ -205,7 +265,7 @@ export component App inherits Window {
             Action {
                 text: "積分"; active: root.ranked;
                 enabled: !root.busy;
-                clicked => { root.ranked = true; }
+                clicked => { root.show-augments = false; root.ranked = true; }
             }
             Rectangle { horizontal-stretch: 1; }
             Action { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
@@ -263,14 +323,65 @@ export component App inherits Window {
                     }
                 }
             }
-            Metric { label: "勝率"; value: root.win; tint: #74e3c2; }
-            Metric { label: "選用率"; value: root.pick; tint: #91b5ff; }
-            Metric { label: "樣本場次"; value: root.games; }
+            if !root.show-augments: Metric { label: "勝率"; value: root.win; tint: #74e3c2; }
+            if !root.show-augments: Metric { label: "選用率"; value: root.pick; tint: #91b5ff; }
+            if !root.show-augments: Metric { label: "樣本場次"; value: root.games; }
         }
-        ScrollView {
+        Rectangle {
+            height: 44px;
+            Rectangle { y: parent.height - 1px; height: 1px; background: #32435e; }
+            HorizontalLayout {
+                alignment: start;
+                PageTab {
+                    text: "出裝"; active: !root.show-augments;
+                    clicked => { root.show-augments = false; }
+                }
+                if !root.ranked: PageTab {
+                    text: "強化符文"; active: root.show-augments;
+                    clicked => { root.show-augments = true; }
+                }
+            }
+        }
+        if root.show-augments: VerticalLayout {
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 16px;
+                Rectangle {
+                    width: 328px; height: 48px; border-radius: 10px; background: #21314c;
+                    HorizontalLayout {
+                        padding: 3px;
+                        for label[i] in ["全部", "銀", "黃金", "稜鏡"]: Action {
+                            text: label; active: root.rarity == i; width: 80px;
+                            clicked => {
+                                root.rarity = i;
+                                root.filter-augments();
+                                list.content-y = 0px;
+                            }
+                        }
+                    }
+                }
+                LineEdit {
+                    placeholder-text: "搜尋強化符文";
+                    text <=> root.augment-query;
+                    font-size: 18px;
+                    edited(text) => { root.filter-augments(); list.content-y = 0px; }
+                }
+            }
+            if root.augments.length == 0: Caption {
+                text: root.heading == "" || root.mode-label != "大亂鬥" ? "請先查詢大亂鬥英雄" : "沒有符合條件的強化符文";
+                horizontal-alignment: center;
+            }
+            list := ListView {
+                for row in root.augments: AugmentLine {
+                    augment: row;
+                    request(slot) => { root.request-icon(slot); }
+                }
+            }
+        }
+        if !root.show-augments: ScrollView {
             VerticalLayout {
                 alignment: start;
-                spacing: 12px;
+                spacing: 16px;
                 Card {
                     HorizontalLayout {
                         spacing: 8px; padding: 14px;

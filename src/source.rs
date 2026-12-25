@@ -1,7 +1,7 @@
 mod cache;
 mod icons;
 mod repr;
-pub use icons::{Icon, Icons};
+pub use icons::{Icon, Icons, augment_rarity};
 
 use crate::{Build, Champion, Result};
 use serde::Deserialize;
@@ -38,14 +38,28 @@ impl Source {
     }
 
     pub fn champions(&self, refresh: bool) -> Result<cache::Loaded<Vec<Champion>>> {
-        let list = cache::load(&self.directory.join("champions.json"), refresh, champions)?;
+        let path = self.directory.join("champions.json");
+        let mut list = cache::load(&path, refresh, champions)?;
         if list.data.is_empty() || !list.data.iter().all(Champion::valid) {
             return Err("請更新英雄名單".into());
+        }
+        // Upgrade pre-augment rosters once, but keep cached builds accessible offline.
+        if list.data.iter().any(|c| c.key.is_empty()) {
+            match cache::load(&path, true, champions) {
+                Ok(updated) => return Ok(updated),
+                Err(e) => list.status.push_str(&format!(" · 英雄編號更新失敗：{e}")),
+            }
         }
         Ok(list)
     }
 
-    pub fn build(&self, id: &str, mode: Mode, refresh: bool) -> Result<cache::Loaded<Build>> {
+    pub fn build(
+        &self,
+        hero: &Champion,
+        mode: Mode,
+        refresh: bool,
+    ) -> Result<cache::Loaded<Build>> {
+        let id = &hero.id;
         let (game_mode, position) = match mode {
             Mode::Aram => ("aram", "mid"),
             Mode::Ranked(lane) => (
@@ -62,10 +76,23 @@ impl Source {
         let path = self
             .directory
             .join(format!("{id}-{game_mode}-{position}.json"));
-        cache::load(&path, refresh, || {
+        let mut result = cache::load(&path, refresh, || {
             let body = (self.send)(request(id, game_mode, position))?;
-            repr::parse(&response_text(&body)?)
-        })
+            let mut build = repr::parse(&response_text(&body)?)?;
+            if matches!(mode, Mode::Aram) {
+                let champion_id = hero
+                    .key
+                    .parse::<u32>()
+                    .map_err(|_| "請更新英雄名單以取得英雄編號")?;
+                let body = (self.send)(augment_request(champion_id))?;
+                build.augments = Some(repr::augments(&response_text(&body)?, champion_id)?);
+            }
+            Ok(build)
+        })?;
+        if matches!(mode, Mode::Aram) && result.data.augments.is_none() {
+            result.status.push_str(" · 請重新整理以取得強化符文");
+        }
+        Ok(result)
     }
 }
 
@@ -107,7 +134,11 @@ fn champions() -> Result<Vec<Champion>> {
     let roster: Roster =
         serde_json::from_str(&agent.get(url).call()?.body_mut().read_to_string()?)?;
     let champions: Vec<_> = roster.data.into_values().collect();
-    if champions.is_empty() || !champions.iter().all(Champion::valid) {
+    if champions.is_empty()
+        || !champions
+            .iter()
+            .all(|c| c.valid() && c.key.parse::<u32>().is_ok())
+    {
         return Err("英雄名單格式錯誤".into());
     }
     Ok(champions)
@@ -155,6 +186,18 @@ fn request(id: &str, game_mode: &str, position: &str) -> Value {
                 "data.runes.{primary_page_name,primary_rune_ids[],primary_rune_names[],secondary_page_name,secondary_rune_ids[],secondary_rune_names[],stat_mod_names[]}",
                 "data.skills.order[]"
             ]
+        }}
+    })
+}
+
+fn augment_request(champion_id: u32) -> Value {
+    json!({
+        "jsonrpc":"2.0", "id":1, "method":"tools/call",
+        "params":{"name":"lol_list_aram_augments","arguments":{
+            "champion_id":champion_id, "lang":"zh_TW",
+            "client_app":concat!("lol-build-tool/", env!("CARGO_PKG_VERSION")),
+            "user_intent":"查看大亂鬥海克斯增幅推薦",
+            "desired_output_fields":["champion_id","data.augments[].{id,name,desc,tier,performance,popular}"]
         }}
     })
 }
@@ -213,6 +256,10 @@ mod tests {
             .to_string()
     }
 
+    fn ahri() -> Champion {
+        serde_json::from_str(r#"{"id":"Ahri","name":"阿璃","key":"103"}"#).unwrap()
+    }
+
     fn fixture_source(send: fn(Value) -> Result<String>) -> Result<Source> {
         let directory = std::env::temp_dir().join(format!(
             "lol-build-{}-{}",
@@ -229,12 +276,18 @@ mod tests {
     fn default_build_requests_aram_with_a_fixed_position() -> Result<()> {
         let source = fixture_source(|request| {
             let args = &request["params"]["arguments"];
+            if request["params"]["name"] == "lol_list_aram_augments" {
+                assert_eq!(args["champion_id"], 103);
+                assert_eq!(args["lang"], "zh_TW");
+                return Ok(reply(include_str!("../tests/fixtures/ahri-augments.txt")));
+            }
             assert_eq!(args["champion"], "AHRI");
             assert_eq!(args["game_mode"], "aram");
             assert_eq!(args["position"], "mid");
             Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
         })?;
-        let build = source.build("Ahri", Mode::default(), true)?.data;
+        let build = source.build(&ahri(), Mode::default(), true)?.data;
+        assert_eq!(build.augments.unwrap()[0].name, "鋼管爆破");
         assert_eq!(build.core[0], "盧登夥伴");
         assert_eq!(build.primary[1], "靈魂收割");
         assert_eq!(build.spells, ["閃現", "標記"]);
@@ -250,6 +303,9 @@ mod tests {
     #[test]
     fn aram_and_ranked_mid_keep_independent_cached_recommendations() -> Result<()> {
         let mut source = fixture_source(|request| {
+            if request["params"]["name"] == "lol_list_aram_augments" {
+                return Ok(reply(include_str!("../tests/fixtures/ahri-augments.txt")));
+            }
             let args = &request["params"]["arguments"];
             assert_eq!(args["position"], "mid");
             match args["game_mode"].as_str() {
@@ -259,11 +315,37 @@ mod tests {
             }
         })?;
         let mid = Mode::Ranked(Position::Mid);
-        source.build("Ahri", Mode::Aram, false)?;
-        let ranked = source.build("Ahri", mid, false)?.data;
+        source.build(&ahri(), Mode::Aram, false)?;
+        let ranked = source.build(&ahri(), mid, false)?.data;
+        assert!(ranked.augments.is_none());
+        source.send = |request| match request["params"]["name"].as_str() {
+            Some("lol_get_champion_analysis") => {
+                Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
+            }
+            _ => Err("offline".into()),
+        };
+        assert!(source.build(&ahri(), Mode::Aram, true).is_err());
         source.send = |_| panic!("cached builds should work offline");
-        let aram = source.build("Ahri", Mode::Aram, false)?.data;
-        let cached_mid = source.build("Ahri", mid, false)?.data;
+        let aram = source.build(&ahri(), Mode::Aram, false)?.data;
+        assert_eq!(aram.augments.unwrap()[0].performance, 83.72);
+        let cached_mid = source.build(&ahri(), mid, false)?.data;
+        source.send = |request| match request["params"]["name"].as_str() {
+            Some("lol_get_champion_analysis") => {
+                Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
+            }
+            Some("lol_list_aram_augments") => Ok(reply("LolListAramAugments(103,Data([]))")),
+            _ => panic!("unexpected request"),
+        };
+        source.build(&ahri(), Mode::Aram, true)?;
+        source.send = |_| panic!("refreshed builds should work offline");
+        assert!(
+            source
+                .build(&ahri(), Mode::Aram, false)?
+                .data
+                .augments
+                .unwrap()
+                .is_empty()
+        );
         std::fs::remove_dir_all(source.directory)?;
         assert_eq!(ranked.core[0], "惡意");
         assert_eq!(cached_mid.primary[1], "死亡電刑");
@@ -274,8 +356,9 @@ mod tests {
     #[test]
     #[ignore = "requires live OP.GG and Data Dragon"]
     fn live_ahri() -> Result<()> {
-        assert!(champions()?.iter().any(|c| c.id == "Ahri"));
-        let build = Source::new()?.build("Ahri", Mode::default(), true)?.data;
+        let hero = champions()?.into_iter().find(|c| c.id == "Ahri").unwrap();
+        let build = Source::new()?.build(&hero, Mode::default(), true)?.data;
+        assert!(!build.augments.unwrap().is_empty());
         assert!(!build.item_ids.is_empty() && !build.rune_ids.is_empty());
         assert!(!build.core.is_empty() && !build.primary.is_empty() && !build.skills.is_empty());
         Ok(())

@@ -1,4 +1,4 @@
-use crate::{Build, Result};
+use crate::{Augment, Build, Result};
 use std::collections::BTreeMap;
 
 // Split only siblings: names may contain commas, quotes and parentheses.
@@ -68,6 +68,21 @@ fn names(s: &str, depth: usize) -> Result<Vec<String>> {
         }
     }
     Ok(values)
+}
+
+// OP.GG descriptions carry Riot markup tags; keep only readable text.
+fn strip_tags(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_tag = false;
+    for c in text.replace("<br>", " ").chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            _ if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 // Even the *_names fields can contain Riot IDs in zh_TW.
@@ -207,6 +222,72 @@ fn stats(s: &str) -> Option<(u64, f64, f64)> {
     ((0.0..=1.0).contains(&win) && (0.0..=1.0).contains(&pick)).then_some((play, win, pick))
 }
 
+pub(super) fn augments(text: &str, champion_id: u32) -> Result<Vec<Augment>> {
+    let (header, body) = text
+        .split_once("LolListAramAugments(")
+        .ok_or("無法辨識海克斯增幅格式")?;
+    let args = fields(body.trim_end().strip_suffix(')').ok_or("增幅資料不完整")?)?;
+    let [id, data] = args.as_slice() else {
+        return Err("增幅資料欄位不符".into());
+    };
+    if id.parse::<u32>()? != champion_id {
+        return Err("增幅資料的英雄編號不符".into());
+    }
+    let Some(("Data", list)) = call(data) else {
+        return Err("找不到增幅資料".into());
+    };
+    let list = list
+        .trim()
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .ok_or("增幅清單格式錯誤")?;
+    let cols = columns(header, "Augment");
+    let mut rows = Vec::new();
+    for record in fields(list)? {
+        let Some(("Augment", args)) = call(record) else {
+            return Err("無法辨識增幅項目".into());
+        };
+        let parts = fields(args)?;
+        let keys: &[&str] = match parts.len() {
+            n if n == cols.len() => &cols,
+            5 => &["id", "name", "tier", "performance", "popular"],
+            6 if cols.is_empty() => &["id", "name", "desc", "tier", "performance", "popular"],
+            _ => return Err("增幅欄位數量不符".into()),
+        };
+        let get = |key| keys.iter().position(|&k| k == key).map(|i| parts[i]);
+        let required = |key| get(key).ok_or("缺少增幅欄位");
+        // OP.GG returns tier-5 rows with null name/desc; skip unlocalized rows.
+        if matches!(required("name")?, "null" | "None" | "\"\"") {
+            continue;
+        }
+        let row = Augment {
+            id: required("id")?.parse()?,
+            name: names(required("name")?, 0)?
+                .into_iter()
+                .next()
+                .ok_or("缺少增幅名稱")?,
+            desc: strip_tags(&names(get("desc").unwrap_or(""), 0)?.join(" ")),
+            tier: required("tier")?.parse()?,
+            performance: required("performance")?.parse()?,
+            popular: required("popular")?.parse()?,
+        };
+        if row.name.is_empty()
+            || !row.performance.is_finite()
+            || !(0.0..=1.0).contains(&row.popular)
+        {
+            return Err("增幅資料格式錯誤".into());
+        }
+        rows.push(row);
+    }
+    rows.sort_by(|a, b| {
+        a.tier
+            .cmp(&b.tier)
+            .then_with(|| b.performance.total_cmp(&a.performance))
+            .then_with(|| b.popular.total_cmp(&a.popular))
+    });
+    Ok(rows)
+}
+
 pub(super) fn parse(text: &str) -> Result<Build> {
     let (header, body) = text
         .split_once("LolGetChampionAnalysis(")
@@ -268,6 +349,53 @@ pub(super) fn parse(text: &str) -> Result<Build> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skips_unlocalized_augments_and_keeps_readable_line_breaks() {
+        let rows = augments(
+            r#"LolListAramAugments(103,Data([Augment(1,null,null,5,1,0),Augment(2,"測試","<status>加速</status><br><br>兩秒",5,80,0.1)]))"#,
+            103,
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].desc, "加速 兩秒");
+    }
+
+    #[test]
+    fn grades_use_champion_tier_then_performance_and_keep_cutoff_ties() {
+        let rows = augments(
+            r#"LolListAramAugments(103,Data([Augment(1001,"甲",5,170,0),Augment(1007,"乙",3,80,0),Augment(3071,"丙",4,95,0),Augment(1002,"丁",3,90,0),Augment(1004,"戊",3,90,0)]))"#,
+            103,
+        )
+        .unwrap();
+        let graded = crate::augment_rows(&rows);
+        assert_eq!(
+            graded
+                .iter()
+                .map(|a| (a.grade.as_str(), a.rarity))
+                .collect::<Vec<_>>(),
+            [("S", 2), ("S", 3), ("A", 1), ("B", 2), ("C", 3)]
+        );
+    }
+
+    #[test]
+    fn augment_fixture_orders_tiers_then_scores_and_accepts_optional_descriptions() {
+        let text = include_str!("../../tests/fixtures/ahri-augments.txt");
+        let rows = augments(text, 103).unwrap();
+        assert_eq!(
+            rows.iter().map(|a| a.id).collect::<Vec<_>>(),
+            [3071, 3072, 3073]
+        );
+        assert_eq!(rows[0].name, "鋼管爆破");
+        assert_eq!(
+            (rows[0].tier, rows[0].performance, rows[0].popular),
+            (3, 83.72, 0.21)
+        );
+        assert!(rows[0].desc.is_empty());
+        assert_eq!(rows[1].desc, "施放技能後, 加速 (2 秒)");
+        assert!(augments(text, 104).is_err());
+        assert!(augments("LolListAramAugments(103,Data([Augment(1,'A',3)]))", 103).is_err());
+    }
 
     #[test]
     fn live_capture_uses_data_header_and_translates_ids() {

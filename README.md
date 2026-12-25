@@ -12,6 +12,25 @@ The dark dashboard pairs the champion portrait with win rate, pick rate and
 games played. Numbered skill chips show each level. The left column shows
 starting items, boots, the ordered core build and alternatives for slots 4–6.
 The right column shows both rune paths, stat shards and summoner spells.
+**出裝** is the default tab. In ARAM, **強化符文** opens a scrollable
+list of icons, grades and names. Combine **全部 / 銀 / 黃金 / 稜鏡** with
+**搜尋強化符文** to narrow the list. Switching to ranked returns to **出裝**.
+
+### Augment grades and rarity
+
+OP.GG's `lol_list_aram_augments` supplies champion-specific tier and
+performance, not letter grades or rarity. The app skips unnamed entries,
+sorts by ascending tier then descending performance, and assigns **S** to
+the top third of tier 3 (rounded up, including ties), **A** to the remaining
+tier 3, **B** to tier 4 and **C** to tier 5 or higher. Tiers below 3, if
+returned, also get **S**. Filtering never changes a grade.
+
+The MCP tool with `apiName`, `imageUrl` and `tier` is `tft_list_augments`,
+not LoL ARAM. Instead, `src/source/augment-icons.tsv` joins OP.GG `id` to
+`AugmentPlatformId` in [CommunityDragon's ARAM data](https://raw.communitydragon.org/latest/game/maps/modespecificdata/kiwi.bin.json).
+Its final column is `rarity`: 0 (omitted default) = 銀, 1 = 黃金, 2 = 稜鏡.
+The snapshot includes legacy IDs from patches 16.12 and 16.9 that still
+appear in OP.GG results. Unknown IDs appear under **全部** only.
 
 ## Windows
 
@@ -37,6 +56,9 @@ run `target/release/lol-build-tool`.
 `lol_get_champion_analysis` over JSON-RPC (JSON or SSE). OP.GG requires a
 position even for ARAM, so the source always sends `mid` for ARAM; the
 position does not affect ARAM stats. The roster comes from Data Dragon (`zh_TW`).
+ARAM also calls `lol_list_aram_augments` with the roster's numeric `key`.
+Both results refresh together in one cache entry. Use **重新整理** to add
+augments to a previously cached ARAM build.
 `src/source/repr.rs` reads the positional text without evaluating it. To
 exercise both public services explicitly, run
 `cargo test live_ahri -- --ignored --nocapture`. Normal tests are offline:
@@ -54,6 +76,10 @@ of an uncached selection requires Internet access. No account, key, game
 client, daemon or polling is involved.
 
 `src/source/icons.rs` fetches only the displayed build's Data Dragon PNGs.
+For visible augment rows, `augment-icons.tsv` maps platform IDs from
+CommunityDragon's `game/maps/modespecificdata/kiwi.bin.json` to case-sensitive
+OP.GG CDN stems and fallback CommunityDragon PNG paths. Unknown or unavailable
+icons leave the grade badge and text intact.
 It uses the champion ID, numeric item IDs and localized rune and summoner
 spell indexes. Older name-only builds still work; their items are matched
 against the Traditional Chinese item catalog. PNGs and compact indexes live
@@ -65,10 +91,10 @@ to a new Data Dragon patch. Missing icons never block the text results.
 Slint with winit and only the CPU software renderer avoids a browser process,
 GPU renderer and JavaScript runtime. Slint 1.19 uses Swash for system fonts
 instead of eagerly processing all glyph outlines in a large CJK font.
-Short-lived workers fetch builds and icons; Slint loads the small PNGs by
-file path. No game artwork is embedded. At 100% scaling a 960 × 880 32-bit
+Workers fetch builds and decode icons, shrinking augments and
+runes before handing them to Slint. No game artwork is embedded. At 100% scaling a 960 × 880 32-bit
 surface uses about 3.2 MiB. A 64 × 64 RGBA item costs 16 KiB and a
-256 × 256 rune costs 256 KiB decoded. Buffers, fonts, executable pages
+48 × 48 augment costs 9 KiB decoded. Buffers, fonts, executable pages
 and TLS add overhead.
 The Windows goal is under 50 MB, not a hard limit. For a comparable reading,
 launch the release executable, load a build, let the worker finish and run:

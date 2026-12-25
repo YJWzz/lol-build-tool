@@ -10,6 +10,8 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 #[derive(Clone, Deserialize, Serialize)]
 struct Champion {
     id: String,
+    #[serde(default)]
+    key: String,
     name: String,
     #[serde(default)]
     version: String,
@@ -23,8 +25,20 @@ impl Champion {
     }
 }
 
+#[derive(Debug, Deserialize, Serialize)]
+struct Augment {
+    id: u32,
+    name: String,
+    desc: String,
+    tier: u8,
+    performance: f64,
+    popular: f64,
+}
+
 #[derive(Default, Debug, Deserialize, Serialize)]
 struct Build {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    augments: Option<Vec<Augment>>,
     #[serde(default)]
     item_ids: std::collections::BTreeMap<String, u32>,
     #[serde(default)]
@@ -45,7 +59,7 @@ struct Build {
     skills: Vec<String>,
 }
 
-use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelExt, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 slint::include_modules!();
@@ -62,6 +76,10 @@ struct Selection {
     all: Vec<Champion>,
     filtered: Vec<Champion>,
     current: Arc<()>,
+    icon_queue: Option<std::sync::mpsc::Sender<Icon>>,
+    augments: ModelRc<AugmentRow>,
+    augment_ids: Vec<u32>,
+    version: String,
 }
 
 impl Selection {
@@ -101,6 +119,14 @@ fn display(ui: &App, hero: Champion, b: Build) {
     ui.set_portrait(Image::default());
     ui.set_skills(model(b.skills.into_iter()));
     ui.set_mods(model(b.mods.into_iter()));
+    SELECTION.with_borrow_mut(|s| {
+        s.version = hero.version.clone();
+        s.icon_queue = None;
+        let augments = b.augments.unwrap_or_default();
+        s.augment_ids = augments.iter().map(|a| a.id).collect();
+        s.augments = ModelRc::new(VecModel::from(augment_rows(&augments)));
+    });
+    filter_augments(ui);
 
     let mut jobs = vec![Icon::Portrait(hero.id)];
     let mut group = |names: Vec<String>,
@@ -133,9 +159,70 @@ fn display(ui: &App, hero: Champion, b: Build) {
         s.current = Arc::new(());
         Arc::downgrade(&s.current)
     });
+    load_icons(ui, hero.version, jobs, current);
+}
+
+fn augment_rows(augments: &[Augment]) -> Vec<AugmentRow> {
+    // Source order is tier ascending, then performance descending. Grade before filtering.
+    let mut tier_three = augments.iter().filter(|a| a.tier == 3);
+    let top = tier_three.clone().count().div_ceil(3);
+    let cutoff = tier_three.nth(top.saturating_sub(1)).map(|a| a.performance);
+    augments
+        .iter()
+        .enumerate()
+        .map(|(slot, a)| {
+            let grade = match a.tier {
+                0..=2 => "S",
+                3 if cutoff.is_some_and(|score| a.performance >= score) => "S",
+                3 => "A",
+                4 => "B",
+                _ => "C",
+            };
+            AugmentRow {
+                slot: slot as i32,
+                name: a.name.as_str().into(),
+                grade: grade.into(),
+                rarity: source::augment_rarity(a.id),
+                icon: Image::default(),
+            }
+        })
+        .collect()
+}
+
+fn filter_augments(ui: &App) {
+    let rarity = ui.get_rarity();
+    let query = ui.get_augment_query().trim().to_ascii_lowercase();
+    let rows = SELECTION.with_borrow(|s| s.augments.clone());
+    ui.set_augments(ModelRc::new(rows.filter(move |row| {
+        (rarity == 0 || row.rarity == rarity) && row.name.to_ascii_lowercase().contains(&query)
+    })));
+}
+
+fn request_icon(ui: &App, slot: usize) {
+    SELECTION.with_borrow_mut(|s| {
+        let Some(&id) = s.augment_ids.get(slot) else {
+            return;
+        };
+        let queue = s.icon_queue.get_or_insert_with(|| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            load_icons(ui, s.version.clone(), rx, Arc::downgrade(&s.current));
+            tx
+        });
+        if let Err(e) = queue.send(Icon::Augment { id, slot }) {
+            eprintln!("圖示載入失敗：{e}");
+        }
+    });
+}
+
+fn load_icons(
+    ui: &App,
+    version: String,
+    jobs: impl IntoIterator<Item = Icon> + Send + 'static,
+    current: std::sync::Weak<()>,
+) {
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        let icons = match Icons::new(hero.version) {
+        let icons = match Icons::new(version) {
             Ok(icons) => icons,
             Err(e) => return eprintln!("圖示載入失敗：{e}"),
         };
@@ -154,19 +241,32 @@ fn display(ui: &App, hero: Champion, b: Build) {
                     continue;
                 }
             };
+            // Keep large PNGs out of Slint's path cache.
+            let pixels = match image::open(&path) {
+                Ok(image) => match job {
+                    Icon::Augment { .. } => image.thumbnail(48, 48),
+                    Icon::Rune(..) => image.thumbnail(48, 48),
+                    _ => image,
+                }
+                .into_rgba8(),
+                Err(e) => {
+                    eprintln!("無法讀取圖示：{}：{e}", path.display());
+                    let _ = std::fs::remove_file(path);
+                    continue;
+                }
+            };
+            let buffer = slint::SharedPixelBuffer::clone_from_slice(
+                pixels.as_raw(),
+                pixels.width(),
+                pixels.height(),
+            );
             let token = current.clone();
             if weak
                 .upgrade_in_event_loop(move |ui| {
                     if token.upgrade().is_none() {
                         return;
                     }
-                    match Image::load_from_path(&path) {
-                        Ok(image) => set_icon(&ui, job, image),
-                        Err(_) => {
-                            eprintln!("無法讀取圖示：{}", path.display());
-                            let _ = std::fs::remove_file(path);
-                        }
-                    }
+                    set_icon(&ui, job, Image::from_rgba8(buffer));
                 })
                 .is_err()
             {
@@ -179,6 +279,14 @@ fn display(ui: &App, hero: Champion, b: Build) {
 fn set_icon(ui: &App, icon: Icon, image: Image) {
     let b = ui.get_loadout();
     let (name, groups): (_, &[ModelRc<Pick>]) = match icon {
+        Icon::Augment { slot, .. } => {
+            let rows = SELECTION.with_borrow(|s| s.augments.clone());
+            if let Some(mut row) = rows.row_data(slot) {
+                row.icon = image;
+                rows.set_row_data(slot, row);
+            }
+            return;
+        }
         Icon::Portrait(_) => return ui.set_portrait(image),
         Icon::Item(name, _) => (
             name,
@@ -236,6 +344,10 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     let weak = ui.as_weak();
     ui.on_reload(move || load_roster(&weak.unwrap(), true));
     let weak = ui.as_weak();
+    ui.on_filter_augments(move || filter_augments(&weak.unwrap()));
+    let weak = ui.as_weak();
+    ui.on_request_icon(move |slot| request_icon(&weak.unwrap(), slot as usize));
+    let weak = ui.as_weak();
     ui.on_fetch(move |index, ranked, lane, refresh| {
         let ui = weak.unwrap();
         let hero = SELECTION.with_borrow(|s| s.filtered.get(index as usize).cloned());
@@ -263,7 +375,7 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
         ui.set_status(format!("正在查詢 {} · {label}…", hero.name).into());
         let weak = ui.as_weak();
         std::thread::spawn(move || {
-            let result = Source::new().and_then(|source| source.build(&hero.id, mode, refresh));
+            let result = Source::new().and_then(|source| source.build(&hero, mode, refresh));
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 ui.set_busy(false);
                 match result {
