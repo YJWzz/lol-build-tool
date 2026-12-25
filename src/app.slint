@@ -286,7 +286,7 @@ export component App inherits Window {
     default-font-family: root.font-family;
     background: Ink.base;
     init => { Palette.color-scheme = ColorScheme.dark; }
-    in property <[string]> champions;
+    in-out property <string> selected;
     in property <bool> busy;
     in property <string> status;
     in property <string> heading;
@@ -306,17 +306,20 @@ export component App inherits Window {
     in property <string> tier-status;
     in property <bool> show-win-rates;
     callback request-portrait(int);
-    callback choose(string);
     private property <bool> show-tiers: true;
     in-out property <length> augment-y;
     private property <bool> collapsed: show-augments && augment-y < -24px && augments.length * 68px > root.height - 180px;
     in property <[string]> mods;
-    in-out property <int> selected <=> hero.current-index;
-    out property <string> query: search.text;
-    callback filter(string);
     callback reload();
     private property <bool> ranked: false;
-    callback fetch(int, bool, int, bool);
+    callback fetch(bool, int, bool);
+
+    function open-build(ranked-mode: bool) {
+        root.show-tiers = false;
+        root.show-augments = false;
+        root.ranked = ranked-mode;
+        root.fetch(ranked-mode, lane.current-index, false);
+    }
 
     VerticalLayout {
         x: 0px; y: 0px; width: 100%; height: 100%;
@@ -329,38 +332,19 @@ export component App inherits Window {
                 text: "英雄排行"; active: root.show-tiers; enabled: !root.busy;
                 clicked => {
                     root.ranked = false;
-                    root.show-tiers = !root.show-tiers;
+                    root.show-tiers = true;
                     root.show-augments = false;
                 }
             }
             Action {
                 text: "大亂鬥"; active: !root.ranked && !root.show-tiers;
-                enabled: !root.busy;
-                clicked => { root.ranked = false; root.show-tiers = false; }
+                enabled: !root.busy && root.selected != "";
+                clicked => { if (!self.active) { root.open-build(false); } }
             }
             Action {
                 text: "積分"; active: root.ranked;
-                enabled: !root.busy;
-                clicked => { root.show-tiers = false; root.show-augments = false; root.ranked = true; }
-            }
-            Rectangle { horizontal-stretch: 1; }
-            Action { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
-        }
-        HorizontalLayout {
-            spacing: 10px;
-            height: 44px;
-            search := LineEdit {
-                placeholder-text: "搜尋英雄名稱或 ID";
-                horizontal-stretch: 1;
-                enabled: !root.busy;
-                font-size: 18px;
-                edited(text) => { root.filter(text); }
-                accepted => { if (fetch-button.enabled) { fetch-button.clicked(); } }
-            }
-            hero := ComboBox {
-                width: root.ranked ? 168px : 210px;
-                model: root.champions;
-                enabled: !root.busy && root.champions.length > 0;
+                enabled: !root.busy && root.selected != "";
+                clicked => { if (!self.active) { root.open-build(true); } }
             }
             lane := ComboBox {
                 visible: root.ranked;
@@ -368,15 +352,13 @@ export component App inherits Window {
                 model: ["上路", "中路", "打野", "下路", "輔助"];
                 current-index: 1;
                 enabled: root.ranked && !root.busy;
+                selected(value) => { root.fetch(true, self.current-index, false); }
             }
-            fetch-button := Action {
-                text: "查詢"; primary: true; width: 84px;
-                enabled: hero.enabled && hero.current-index >= 0;
-                clicked => { root.show-tiers = false; root.fetch(hero.current-index, root.ranked, lane.current-index, false); }
-            }
+            Rectangle { horizontal-stretch: 1; }
+            Action { text: "更新英雄名單"; enabled: !root.busy; clicked => { root.reload(); } }
             Action {
-                text: "重新整理"; enabled: fetch-button.enabled;
-                clicked => { root.show-tiers = false; root.fetch(hero.current-index, root.ranked, lane.current-index, true); }
+                text: "重新整理"; primary: true; enabled: !root.busy && root.selected != "";
+                clicked => { root.show-tiers = false; root.fetch(root.ranked, lane.current-index, true); }
             }
         }
         if root.show-tiers: VerticalLayout {
@@ -394,14 +376,11 @@ export component App inherits Window {
                 Caption { text: "強度"; width: 76px; horizontal-alignment: center; }
                 if root.show-win-rates: Caption { text: "勝率"; width: 100px; horizontal-alignment: center; }
             }
-            if root.query != "" && root.rankings.length == 0: Caption {
-                text: "沒有符合條件的英雄";
-            }
             ListView {
                 for row in root.rankings: TierLine {
                     entry: row; enabled: !root.busy;
                     request(rank) => { root.request-portrait(rank); }
-                    choose(alias) => { root.show-tiers = false; root.choose(alias); }
+                    choose(alias) => { root.selected = alias; root.open-build(false); }
                 }
             }
         }
@@ -445,7 +424,7 @@ export component App inherits Window {
                     Metric { label: "場次"; value: root.games; }
                 }
                 if root.heading == "": Caption {
-                    text: "搜尋英雄後按「查詢」，或從英雄排行直接選擇。";
+                    text: "請從英雄排行選擇英雄。";
                 }
             }
         }

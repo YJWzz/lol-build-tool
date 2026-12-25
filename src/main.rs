@@ -87,42 +87,13 @@ fn model(values: impl Iterator<Item = String>) -> ModelRc<SharedString> {
 #[derive(Default)]
 struct Selection {
     all: Vec<Champion>,
-    filtered: Vec<Champion>,
     current: Arc<()>,
     icon_queue: Option<std::sync::mpsc::Sender<Icon>>,
     augments: ModelRc<AugmentRow>,
     augment_icons: Vec<(u32, Option<String>)>,
     version: String,
-    rankings: ModelRc<TierRow>,
     roster_token: Arc<()>,
     portraits: Option<std::sync::mpsc::Sender<Icon>>,
-}
-
-impl Selection {
-    fn filter_rankings(&self, ui: &App) {
-        let query = ui.get_query().trim().to_ascii_lowercase();
-        ui.set_rankings(ModelRc::new(self.rankings.clone().filter(move |row| {
-            row.name.contains(&query) || row.alias.to_ascii_lowercase().contains(&query)
-        })));
-    }
-
-    fn filter(&mut self, ui: &App, query: &str) {
-        let query = query.trim().to_ascii_lowercase();
-        self.filtered = self
-            .all
-            .iter()
-            .filter(|c| c.name.contains(&query) || c.id.to_ascii_lowercase().contains(&query))
-            .cloned()
-            .collect();
-        ui.set_champions(model(
-            self.filtered
-                .iter()
-                .map(|c| format!("{}  {}", c.name, c.id)),
-        ));
-        ui.set_selected(if self.filtered.is_empty() { -1 } else { 0 });
-        self.filter_rankings(ui);
-        ui.set_status(format!("符合條件：{} 位英雄", self.filtered.len()).into());
-    }
 }
 
 fn display(ui: &App, hero: Champion, b: Build) {
@@ -331,7 +302,7 @@ fn set_icon(ui: &App, icon: Icon, image: Image) {
     let b = ui.get_loadout();
     let (name, groups) = match icon {
         Icon::TierPortrait(_, slot) => {
-            let rows = SELECTION.with_borrow(|s| s.rankings.clone());
+            let rows = ui.get_rankings();
             if let Some(mut row) = rows.row_data(slot) {
                 row.icon = image;
                 rows.set_row_data(slot, row);
@@ -380,17 +351,12 @@ fn load_roster(ui: &App, refresh: bool) {
             ui.set_busy(false);
             match result {
                 Ok(list) => {
-                    SELECTION.with_borrow_mut(|s| {
-                        s.all = list.data;
-                        s.filter(&ui, &ui.get_query());
-                    });
-                    ui.set_status(
-                        format!(
-                            "英雄名單：{} · 點選排行中的英雄，或搜尋後按「查詢」",
-                            list.status
-                        )
-                        .into(),
-                    );
+                    let selected = ui.get_selected();
+                    if !list.data.iter().any(|c| c.id == selected.as_str()) {
+                        ui.set_selected(list.data[0].id.as_str().into());
+                    }
+                    SELECTION.with_borrow_mut(|s| s.all = list.data);
+                    ui.set_status(format!("英雄名單：{} · 點選排行中的英雄", list.status).into());
                     ui.set_tier_status("正在讀取大混戰排行…".into());
                 }
                 Err(e) => ui.set_status(format!("名單載入失敗，請更新英雄名單：{e}").into()),
@@ -400,11 +366,6 @@ fn load_roster(ui: &App, refresh: bool) {
             let result = Source::new().and_then(|source| source.rankings(refresh));
             let _ = weak.upgrade_in_event_loop(move |ui| match result {
                 Ok(ranks) => SELECTION.with_borrow_mut(|s| {
-                    let selected = s
-                        .filtered
-                        .get(ui.get_selected() as usize)
-                        .map(|c| c.id.clone());
-                    let status = ui.get_status();
                     for rank in &ranks.data {
                         if let Some(name) = &rank.name
                             && let Some(index) = rank.champion_index(&s.all)
@@ -412,15 +373,6 @@ fn load_roster(ui: &App, refresh: bool) {
                             s.all[index].name.clone_from(name);
                         }
                     }
-                    s.filter(&ui, &ui.get_query());
-                    if let Some(index) = s
-                        .filtered
-                        .iter()
-                        .position(|c| Some(&c.id) == selected.as_ref())
-                    {
-                        ui.set_selected(index as i32);
-                    }
-                    ui.set_status(status);
                     ui.set_show_win_rates(
                         ranks
                             .data
@@ -451,8 +403,7 @@ fn load_roster(ui: &App, refresh: bool) {
                         .collect::<Vec<_>>();
                     s.roster_token = Arc::new(());
                     s.portraits = None;
-                    s.rankings = ModelRc::new(VecModel::from(rows));
-                    s.filter_rankings(&ui);
+                    ui.set_rankings(ModelRc::new(VecModel::from(rows)));
                     ui.set_tier_status(ranks.status.into());
                 }),
                 Err(e) => ui.set_tier_status(format!("排行載入失敗：{e}").into()),
@@ -470,10 +421,6 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     #[cfg(target_os = "linux")]
     ui.set_font_family("Noto Sans CJK TC".into());
     let weak = ui.as_weak();
-    ui.on_filter(move |query| {
-        SELECTION.with_borrow_mut(|s| s.filter(&weak.unwrap(), &query));
-    });
-    let weak = ui.as_weak();
     ui.on_reload(move || load_roster(&weak.unwrap(), true));
     let weak = ui.as_weak();
     ui.on_filter_augments(move || filter_augments(&weak.unwrap()));
@@ -482,8 +429,9 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     let weak = ui.as_weak();
     ui.on_request_portrait(move |rank| {
         SELECTION.with_borrow_mut(|s| {
-            let Some((slot, row)) = s
-                .rankings
+            let ui = weak.unwrap();
+            let Some((slot, row)) = ui
+                .get_rankings()
                 .iter()
                 .enumerate()
                 .find(|(_, row)| row.rank == rank)
@@ -493,7 +441,7 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
             let queue = s.portraits.get_or_insert_with(|| {
                 let (tx, rx) = std::sync::mpsc::channel();
                 load_icons(
-                    &weak.unwrap(),
+                    &ui,
                     s.all[0].version.clone(),
                     rx,
                     Arc::downgrade(&s.roster_token),
@@ -506,19 +454,11 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
         })
     });
     let weak = ui.as_weak();
-    ui.on_choose(move |alias| {
+    ui.on_fetch(move |ranked, lane, refresh| {
         let ui = weak.unwrap();
-        let index =
-            SELECTION.with_borrow(|s| s.filtered.iter().position(|c| c.id == alias.as_str()));
-        if let Some(index) = index {
-            ui.set_selected(index as i32);
-            ui.invoke_fetch(index as i32, false, 1, false);
-        }
-    });
-    let weak = ui.as_weak();
-    ui.on_fetch(move |index, ranked, lane, refresh| {
-        let ui = weak.unwrap();
-        let hero = SELECTION.with_borrow(|s| s.filtered.get(index as usize).cloned());
+        let selected = ui.get_selected();
+        let hero =
+            SELECTION.with_borrow(|s| s.all.iter().find(|c| c.id == selected.as_str()).cloned());
         let Some(hero) = hero else {
             ui.set_status("請選擇英雄".into());
             return;

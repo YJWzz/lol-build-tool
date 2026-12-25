@@ -1,9 +1,9 @@
 # 英雄出裝指南
 
 A small Traditional Chinese desktop viewer for League of Legends builds.
-**大亂鬥** (ARAM, 隨機單中大亂鬥) is the default. Search by localized name
-or Data Dragon ID (e.g. `阿璃` or `Ahri`), choose a champion and press **查詢**.
-Switch to **積分** for ranked builds and choose a lane. The lane selector
+**大亂鬥** (ARAM, 隨機單中大亂鬥) is the default. Click a champion in
+**英雄排行** or open a mode directly to use the first champion in the roster.
+Switch to **積分** for ranked builds. Changing lanes loads the build automatically. The lane selector
 is hidden in ARAM. The heading identifies the displayed
 result even if the controls change. **重新整理** fetches a fresh build for the
 current selection; **更新英雄名單** updates the roster and Mayhem rankings.
@@ -11,8 +11,7 @@ current selection; **更新英雄名單** updates the roster and Mayhem rankings
 **英雄排行** opens at startup with [OP.GG 大混戰](https://op.gg/zh-tw/lol/modes/aram-mayhem)
 ranks, tiers and Traditional Chinese names. Only the parsed list is cached
 (`opgg-tiers.json`, 24 hours). If loading or validation fails, **aramgg（國服資料）**
-shows the fallback sorted by tier and descending win rate. Search filters both the list and the
-selector. Click a row to load that champion's ARAM build.
+shows the fallback sorted by tier and descending win rate. Click a row to load that champion's ARAM build.
 
 The dark dashboard pairs the champion portrait with win rate, pick rate and
 games played. **出裝** leads with core sequences, followed by starting sets
