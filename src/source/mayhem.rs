@@ -59,26 +59,49 @@ struct ItemStats {
 pub struct Ranking {
     id: u32,
     alias: String,
+    #[serde(skip)]
+    pub name: Option<String>,
+    #[serde(skip)]
+    pub rank: Option<u16>,
     pub stats: Rating,
+}
+
+impl From<super::opgg::Entry> for Ranking {
+    fn from(entry: super::opgg::Entry) -> Self {
+        Self {
+            id: entry.champion_id,
+            alias: entry.key,
+            name: Some(entry.name),
+            rank: Some(entry.rank),
+            stats: Rating {
+                tier: entry.tier,
+                win_rate: None,
+            },
+        }
+    }
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Rating {
     pub tier: u8,
-    pub win_rate: f64,
+    pub win_rate: Option<f64>,
 }
 
 impl Ranking {
-    pub fn champion<'a>(&self, roster: &'a [Champion]) -> Option<&'a Champion> {
+    pub fn champion_index(&self, roster: &[Champion]) -> Option<usize> {
         roster
             .iter()
-            .find(|c| c.key.parse() == Ok(self.id))
+            .position(|c| c.key.parse() == Ok(self.id))
             .or_else(|| {
                 roster
                     .iter()
-                    .find(|c| c.id.eq_ignore_ascii_case(&self.alias))
+                    .position(|c| c.id.eq_ignore_ascii_case(&self.alias))
             })
+    }
+
+    pub fn champion<'a>(&self, roster: &'a [Champion]) -> Option<&'a Champion> {
+        self.champion_index(roster).map(|i| &roster[i])
     }
 }
 
@@ -120,7 +143,10 @@ pub(super) fn rankings(get: fn(&str) -> Result<String>) -> Result<Vec<Ranking>> 
     let mut rows =
         serde_json::from_str::<Response>(&get(&format!("{API}/data/{version}/champions.json"))?)?
             .data;
-    rows.retain(|r| (1..=5).contains(&r.stats.tier) && (0.0..=1.0).contains(&r.stats.win_rate));
+    rows.retain(|r| {
+        (1..=5).contains(&r.stats.tier)
+            && r.stats.win_rate.is_some_and(|w| (0.0..=1.0).contains(&w))
+    });
     if rows.is_empty() {
         return Err("大混戰排行資料空白".into());
     }
@@ -128,7 +154,7 @@ pub(super) fn rankings(get: fn(&str) -> Result<String>) -> Result<Vec<Ranking>> 
         a.stats
             .tier
             .cmp(&b.stats.tier)
-            .then_with(|| b.stats.win_rate.total_cmp(&a.stats.win_rate))
+            .then_with(|| b.stats.win_rate.partial_cmp(&a.stats.win_rate).unwrap())
     });
     Ok(rows)
 }

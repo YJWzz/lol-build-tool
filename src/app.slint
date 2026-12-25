@@ -164,7 +164,7 @@ component TierLine inherits Rectangle {
                 horizontal-alignment: center;
             }
         }
-        Label { text: root.entry.win; width: 100px; horizontal-alignment: center; }
+        if root.entry.win != "": Label { text: root.entry.win; width: 100px; horizontal-alignment: center; }
     }
     Rectangle { y: parent.height - 1px; height: 1px; background: #2b3950; }
     area := TouchArea {
@@ -300,6 +300,7 @@ export component App inherits Window {
     callback request-icon(int);
     in property <[TierRow]> rankings;
     in property <string> tier-status;
+    in property <bool> show-win-rates;
     callback request-portrait(int);
     callback choose(string);
     private property <bool> show-tiers: true;
@@ -392,7 +393,7 @@ export component App inherits Window {
                 Caption { text: "#"; width: 44px; horizontal-alignment: center; }
                 Caption { text: "英雄"; horizontal-stretch: 1; }
                 Caption { text: "段位"; width: 76px; horizontal-alignment: center; }
-                Caption { text: "勝率"; width: 100px; horizontal-alignment: center; }
+                if root.show-win-rates: Caption { text: "勝率"; width: 100px; horizontal-alignment: center; }
             }
             if root.query != "" && root.rankings.length == 0: Caption {
                 text: "沒有符合條件的英雄";

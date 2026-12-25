@@ -396,6 +396,33 @@ fn load_roster(ui: &App, refresh: bool) {
             let result = Source::new().and_then(|source| source.rankings(refresh));
             let _ = weak.upgrade_in_event_loop(move |ui| match result {
                 Ok(ranks) => SELECTION.with_borrow_mut(|s| {
+                    let selected = s
+                        .filtered
+                        .get(ui.get_selected() as usize)
+                        .map(|c| c.id.clone());
+                    let status = ui.get_status();
+                    for rank in &ranks.data {
+                        if let Some(name) = &rank.name
+                            && let Some(index) = rank.champion_index(&s.all)
+                        {
+                            s.all[index].name.clone_from(name);
+                        }
+                    }
+                    s.filter(&ui, &ui.get_query());
+                    if let Some(index) = s
+                        .filtered
+                        .iter()
+                        .position(|c| Some(&c.id) == selected.as_ref())
+                    {
+                        ui.set_selected(index as i32);
+                    }
+                    ui.set_status(status);
+                    ui.set_show_win_rates(
+                        ranks
+                            .data
+                            .first()
+                            .is_some_and(|r| r.stats.win_rate.is_some()),
+                    );
                     let rows = ranks
                         .data
                         .iter()
@@ -405,11 +432,16 @@ fn load_roster(ui: &App, refresh: bool) {
                         })
                         .enumerate()
                         .map(|(index, (rank, c))| TierRow {
-                            rank: index as i32 + 1,
+                            rank: rank.rank.map(i32::from).unwrap_or(index as i32 + 1),
                             name: c.name.as_str().into(),
                             alias: c.id.as_str().into(),
                             tier: rank.stats.tier.into(),
-                            win: format!("{:.2}%", rank.stats.win_rate * 100.).into(),
+                            win: rank
+                                .stats
+                                .win_rate
+                                .map(|w| format!("{:.2}%", w * 100.))
+                                .unwrap_or_default()
+                                .into(),
                             icon: Image::default(),
                         })
                         .collect::<Vec<_>>();
@@ -446,8 +478,12 @@ fn main() -> std::result::Result<(), slint::PlatformError> {
     let weak = ui.as_weak();
     ui.on_request_portrait(move |rank| {
         SELECTION.with_borrow_mut(|s| {
-            let slot = (rank - 1) as usize;
-            let Some(row) = s.rankings.row_data(slot) else {
+            let Some((slot, row)) = s
+                .rankings
+                .iter()
+                .enumerate()
+                .find(|(_, row)| row.rank == rank)
+            else {
                 return;
             };
             let queue = s.portraits.get_or_insert_with(|| {

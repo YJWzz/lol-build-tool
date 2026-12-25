@@ -8,9 +8,10 @@ is hidden in ARAM. The heading identifies the displayed
 result even if the controls change. **重新整理** fetches a fresh build for the
 current selection; **更新英雄名單** updates the roster and Mayhem rankings.
 
-**英雄排行** opens at startup. It joins aramgg `champions.json` to the
-Traditional Chinese roster by numeric ID, then alias, and sorts by tier
-(1–5) and descending win rate. Search filters both the list and the
+**英雄排行** opens at startup with [OP.GG 大混戰](https://op.gg/zh-tw/lol/modes/aram-mayhem)
+ranks, tiers and Traditional Chinese names. Only the parsed list is cached
+(`opgg-tiers.json`, 24 hours). If loading or validation fails, **aramgg（國服資料）**
+shows the fallback sorted by tier and descending win rate. Search filters both the list and the
 selector. Click a row to load that champion's ARAM build.
 
 The dark dashboard pairs the champion portrait with win rate, pick rate and
@@ -94,7 +95,7 @@ or `$XDG_CACHE_HOME/lol-build-tool` (default `~/.cache/lol-build-tool`) on
 Linux. `champions.json` is independent of the build cache. Builds are keyed
 by champion, game mode and position (e.g. `Ahri-aram-mid.json` and
 `Ahri-ranked-mid.json`). Old files without a mode are ignored.
-Cache misses fetch once; hits do not expire. Refresh after
+Except for OP.GG rankings, cache misses fetch once and hits do not expire. Refresh after
 patches. A failed request does not overwrite a cached result. The first use
 of an uncached selection requires Internet access. No account, key, game
 client, daemon or polling is involved.

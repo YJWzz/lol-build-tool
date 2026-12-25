@@ -48,6 +48,15 @@ pub(super) fn load<T: Serialize + DeserializeOwned>(
     refresh: bool,
     fetch: impl FnOnce() -> Result<T>,
 ) -> Result<Loaded<T>> {
+    load_with_ttl(path, refresh, u64::MAX, fetch)
+}
+
+pub(super) fn load_with_ttl<T: Serialize + DeserializeOwned>(
+    path: &Path,
+    refresh: bool,
+    ttl_seconds: u64,
+    fetch: impl FnOnce() -> Result<T>,
+) -> Result<Loaded<T>> {
     let now = || {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -58,11 +67,13 @@ pub(super) fn load<T: Serialize + DeserializeOwned>(
             Ok(bytes) => {
                 let entry: Entry<T> = serde_json::from_slice(&bytes)
                     .map_err(|e| format!("快取損毀，請重新整理：{e}"))?;
-                let minutes = now()?.saturating_sub(entry.timestamp) / 60;
-                return Ok(Loaded {
-                    data: entry.data,
-                    status: format!("本機快取 · {minutes} 分鐘前"),
-                });
+                let age = now()?.saturating_sub(entry.timestamp);
+                if age < ttl_seconds {
+                    return Ok(Loaded {
+                        data: entry.data,
+                        status: format!("本機快取 · {} 分鐘前", age / 60),
+                    });
+                }
             }
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),

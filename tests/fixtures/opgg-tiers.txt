@@ -1,0 +1,1 @@
+{\"key\":\"morgana\",\"name\":\"魔甘娜\",\"image_url\":\"https://opgg-static.akamaized.net/meta/images/lol/16.24.1/champion/Morgana.png\",\"champion_id\":25,\"id\":25,\"tier\":1,\"rank\":2},{\"key\":\"twistedfate\",\"name\":\"逆命\",\"image_url\":\"https://opgg-static.akamaized.net/meta/images/lol/16.24.1/champion/TwistedFate.png\",\"champion_id\":4,\"id\":4,\"tier\":1,\"rank\":1}

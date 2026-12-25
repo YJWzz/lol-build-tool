@@ -2,6 +2,7 @@ mod cache;
 mod equipment;
 mod icons;
 mod mayhem;
+mod opgg;
 mod repr;
 pub use icons::{Icon, Icons, augment_rarity};
 pub use mayhem::Ranking;
@@ -31,6 +32,7 @@ pub struct Source {
     directory: PathBuf,
     send: fn(Value) -> Result<String>,
     get: fn(&str) -> Result<String>,
+    fetch_tiers: fn() -> Result<Vec<opgg::Entry>>,
 }
 
 impl Source {
@@ -38,6 +40,7 @@ impl Source {
         Ok(Self {
             directory: cache::directory()?,
             send: post,
+            fetch_tiers: opgg::fetch,
             get: |url| {
                 Ok(client()
                     .get(url)
@@ -70,9 +73,27 @@ impl Source {
     }
 
     pub fn rankings(&self, refresh: bool) -> Result<cache::Loaded<Vec<Ranking>>> {
-        cache::load(&self.directory.join("tiers.json"), refresh, || {
+        let primary = cache::load_with_ttl(
+            &self.directory.join("opgg-tiers.json"),
+            refresh,
+            24 * 60 * 60,
+            self.fetch_tiers,
+        );
+        match primary {
+            Ok(list) if opgg::valid(&list.data) => {
+                return Ok(cache::Loaded {
+                    data: list.data.into_iter().map(Ranking::from).collect(),
+                    status: format!("OP.GG 大混戰 · {}", list.status),
+                });
+            }
+            Ok(_) => eprintln!("OP.GG 排行快取格式錯誤"),
+            Err(e) => eprintln!("OP.GG 大混戰排行載入失敗：{e}"),
+        }
+        let mut fallback = cache::load(&self.directory.join("tiers.json"), refresh, || {
             mayhem::rankings(self.get)
-        })
+        })?;
+        fallback.status = format!("aramgg（國服資料） · {}", fallback.status);
+        Ok(fallback)
     }
 
     pub fn build(
@@ -326,7 +347,7 @@ mod tests {
         serde_json::from_str(r#"{"id":"Ahri","name":"阿璃","key":"103"}"#).unwrap()
     }
 
-    fn fixture_source(send: fn(Value) -> Result<String>) -> Result<Source> {
+    pub(super) fn fixture_source(send: fn(Value) -> Result<String>) -> Result<Source> {
         let directory = std::env::temp_dir().join(format!(
             "lol-build-{}-{}",
             std::process::id(),
@@ -339,6 +360,7 @@ mod tests {
             directory,
             send,
             get: |_| Err("offline".into()),
+            fetch_tiers: || opgg::parse(&b"invalid page"[..]),
         })
     }
 
@@ -358,7 +380,7 @@ mod tests {
             ]})
             .to_string())
         };
-        source.rankings(true)?;
+        assert!(source.rankings(true)?.status.contains("（國服資料）"));
         source.get = |_| panic!("expected cached tiers");
         let ranks = source.rankings(false)?.data;
         let roster = [ahri()];
