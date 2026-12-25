@@ -261,6 +261,8 @@ pub(super) fn augments(text: &str, champion_id: u32) -> Result<Vec<Augment>> {
             continue;
         }
         let row = Augment {
+            rarity: None,
+            icon_url: None,
             id: required("id")?.parse()?,
             name: names(required("name")?, 0)?
                 .into_iter()

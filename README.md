@@ -18,7 +18,19 @@ list of icons, grades and names. Combine **全部 / 銀 / 黃金 / 稜鏡** with
 
 ### Augment grades and rarity
 
-OP.GG's `lol_list_aram_augments` supplies champion-specific tier and
+**大混戰** uses [aramgg's config](https://data.dtodo.cn/api/client/v1/config)
+to select `data/{dataVersion}/champions/{champion_id}.json` and shows
+`gamePatch` in the status. Lower `stats.tier` is better: **1 = S, 2 = A,
+3 = B, 4 = C**. Within a tier, lower `stats.rank` comes first. Ahri's
+16.24.5 data confirms all four tiers and `rarityName` confirms `rarity`
+**0 = 銀, 1 = 黃金, 2 = 稜鏡**. Names come from OP.GG `zh_TW` by augment
+ID, then the `zh_TW` names in `augment-icons.tsv`, then aramgg's name
+only if neither translation exists. The TSV's optional fifth column is
+`NameTra` from CommunityDragon's `kiwi.bin.json` resolved in the
+[Traditional Chinese string table](https://raw.communitydragon.org/latest/game/zh_tw/data/menu/en_us/lol.stringtable.json).
+
+If aramgg is unavailable, **一般大亂鬥** identifies the OP.GG fallback
+and older cached builds. OP.GG's `lol_list_aram_augments` supplies tier and
 performance, not letter grades or rarity. The app skips unnamed entries,
 sorts by ascending tier then descending performance, and assigns **S** to
 the top third of tier 3 (rounded up, including ties), **A** to the remaining
@@ -28,7 +40,7 @@ returned, also get **S**. Filtering never changes a grade.
 The MCP tool with `apiName`, `imageUrl` and `tier` is `tft_list_augments`,
 not LoL ARAM. Instead, `src/source/augment-icons.tsv` joins OP.GG `id` to
 `AugmentPlatformId` in [CommunityDragon's ARAM data](https://raw.communitydragon.org/latest/game/maps/modespecificdata/kiwi.bin.json).
-Its final column is `rarity`: 0 (omitted default) = 銀, 1 = 黃金, 2 = 稜鏡.
+Its fourth column is `rarity`: 0 (omitted default) = 銀, 1 = 黃金, 2 = 稜鏡.
 The snapshot includes legacy IDs from patches 16.12 and 16.9 that still
 appear in OP.GG results. Unknown IDs appear under **全部** only.
 
@@ -57,13 +69,13 @@ run `target/release/lol-build-tool`.
 position even for ARAM, so the source always sends `mid` for ARAM; the
 position does not affect ARAM stats. The roster comes from Data Dragon (`zh_TW`).
 ARAM also calls `lol_list_aram_augments` with the roster's numeric `key`.
-Both results refresh together in one cache entry. Use **重新整理** to add
-augments to a previously cached ARAM build.
+The build and its localized augments refresh together in one cache entry.
+Use **重新整理** to upgrade a previously cached ARAM build to Mayhem.
 `src/source/repr.rs` reads the positional text without evaluating it. To
-exercise both public services explicitly, run
-`cargo test live_ahri -- --ignored --nocapture`. Normal tests are offline:
+exercise the public services explicitly, run
+`cargo test live_ -- --ignored --nocapture`. Normal tests are offline:
 they use a recorded ranked response and a constructed ARAM example in
-`tests/fixtures/`. The ARAM values illustrate the response shape, not live stats.
+`tests/fixtures/`, plus `ahri-mayhem.json` trimmed from aramgg 16.24.5.
 
 The app reads timestamped JSON in `%LOCALAPPDATA%\lol-build-tool` on Windows
 or `$XDG_CACHE_HOME/lol-build-tool` (default `~/.cache/lol-build-tool`) on
@@ -76,7 +88,8 @@ of an uncached selection requires Internet access. No account, key, game
 client, daemon or polling is involved.
 
 `src/source/icons.rs` fetches only the displayed build's Data Dragon PNGs.
-For visible augment rows, `augment-icons.tsv` maps platform IDs from
+Visible augment rows reuse cached PNGs, then try the Mayhem `iconUrl`.
+For fallback icons, `augment-icons.tsv` maps platform IDs from
 CommunityDragon's `game/maps/modespecificdata/kiwi.bin.json` to case-sensitive
 OP.GG CDN stems and fallback CommunityDragon PNG paths. Unknown or unavailable
 icons leave the grade badge and text intact.

@@ -1,259 +1,259 @@
-1001	ImTheJuggernaut	kiwi/augments/icons/iamthejuggernaut_large.png	2
-1002	ApexInventor	cherry/augments/icons/apexinventor_large.png	1
-1004	BacktoBasics	cherry/augments/icons/backtobasics_large.png	2
-1005	WeeWooWeeWoo	kiwi/augments/icons/weewooweewoo_large.png	1
-1006	BladeWaltz	cherry/augments/icons/bladewaltz_large.png	2
-1007	BluntForce	cherry/augments/icons/bluntforce_large.png	0
-1011	CantTouchThis	cherry/augments/icons/canttouchthis_large.png	2
-1013	CelestialBody	cherry/augments/icons/celestialbody_large.png	1
-1015	CircleofDeath	cherry/augments/icons/circleofdeath_large.png	2
-1018	CourageoftheColossus	cherry/augments/icons/courageofthecolossus_large.png	2
-1019	Dashing	cherry/augments/icons/dashing_large.png	2
-1020	DawnbringersResolve	cherry/augments/icons/dawnbringersresolve_large.png	1
-1022	Deft	cherry/augments/icons/deft_large.png	0
-1025	DiveBomber	cherry/augments/icons/divebomber_large.png	0
-1026	DontBlink	cherry/augments/icons/dontblink_large.png	0
-1027	Earthwake	cherry/augments/icons/earthwake_large.png	2
-1028	Erosion	cherry/augments/icons/erosion_large.png	0
-1029	EtherealWeapon	cherry/augments/icons/etherealweapon_large.png	1
-1030	Eureka	cherry/augments/icons/eureka_large.png	2
-1034	VeilOfWarding	kiwi/augments/icons/poltergeist_large.png	0
-1036	Firebrand	cherry/augments/icons/firebrand_large.png	1
-1037	FirstAidKit	cherry/augments/icons/firstaidkit_large.png	0
-1038	FromBeginningToEnd	cherry/augments/icons/frombeginningtoend_large.png	1
-1041	Goliath	cherry/augments/icons/goliath_large.png	2
-1044	IceCold	cherry/augments/icons/icecold_large.png	0
-1045	InfernalConduit	cherry/augments/icons/infernalconduit_large.png	2
-1046	InfernalSoul	cherry/augments/icons/infernalsoul_large.png	0
-1047	ItsCritical	cherry/augments/icons/itscritical_large.png	1
-1048	JeweledGauntlet	cherry/augments/icons/jeweledgauntlet_large.png	2
-1051	LightemUp	cherry/augments/icons/lightemup_large.png	0
-1053	MadScientist	cherry/augments/icons/madscientist_large.png	2
-1054	MasterofDuality	cherry/augments/icons/masterofduality_large.png	2
-1056	MindtoMatter	cherry/augments/icons/mindtomatter_large.png	0
-1057	MountainSoul	cherry/augments/icons/mountainsoul_large.png	0
-1058	MysticPunch	cherry/augments/icons/mysticpunch_large.png	2
-1060	OceanSoul	cherry/augments/icons/oceansoul_large.png	0
-1061	OkBoomerang	cherry/augments/icons/okboomerang_large.png	1
-1062	OmniSoul	cherry/augments/icons/omnisoul_large.png	2
-1063	OutlawsGrit	cherry/augments/icons/outlawsgrit_large.png	1
-1067	RabbleRousing	cherry/augments/icons/rabblerousing_large.png	1
-1068	Recursion	cherry/augments/icons/recursion_large.png	1
-1071	ScopierWeapons	cherry/augments/icons/scopierweapons_large.png	1
-1072	SearingDawn	cherry/augments/icons/searingdawn_large.png	1
-1073	ShadowRunner	cherry/augments/icons/shadowrunner_large.png	0
-1074	ShrinkRay	cherry/augments/icons/shrinkray_large.png	1
-1076	SonicBoom	cherry/augments/icons/sonicboom_large.png	0
-1077	SoulSiphon	cherry/augments/icons/soulsiphon_large.png	1
-1079	SymphonyofWar	cherry/augments/icons/symphonyofwar_large.png	2
-1080	TankItOrLeaveIt	cherry/augments/icons/tankitorleaveit_large.png	0
-1081	TapDancer	cherry/augments/icons/tapdancer_large.png	2
-1084	ThreadtheNeedle	cherry/augments/icons/threadtheneedle_large.png	1
-1087	Typhoon	cherry/augments/icons/typhoon_large.png	0
-1088	UltimateRevolution	cherry/augments/icons/ultimaterevolution_large.png	2
-1092	Vulnerability	cherry/augments/icons/vulnerability_large.png	1
-1095	WindspeakersBlessing	cherry/augments/icons/windspeakersblessing_large.png	2
-1097	WitchfulThinking	cherry/augments/icons/witchfulthinking_large.png	0
-1098	WithHaste	cherry/augments/icons/withhaste_large.png	1
-1103	BreadAndButter	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-1104	Minionmancer	cherry/augments/icons/minionmancer_large.png	1
-1105	Homeguard	cherry/augments/icons/homeguard_large.png	0
-1112	UltimateUnstoppable	cherry/augments/icons/ultimateunstoppable_large.png	0
-1113	SkilledSniper	cherry/augments/icons/skilledsniper_large.png	1
-1115	ScopiestWeapons	cherry/augments/icons/scopiestweapons_large.png	2
-1116	Flashy	cherry/augments/icons/flashy_large.png	1
-1118	CriticalHealing	cherry/augments/icons/criticalhealing_large.png	1
-1129	Marksmage	cherry/augments/icons/marksmage_large.png	1
-1133	MagicMissile	assets/maps/particles/kiwi/magicmissile_large.png	1
-1134	DrawYourSword	cherry/augments/icons/drawyoursword_large.png	2
-1136	SlapAround	cherry/augments/icons/slaparound_large.png	0
-1138	Goredrink	cherry/augments/icons/goredrink_large.png	0
-1141	AllForYou	cherry/augments/icons/allforyou_large.png	1
-1149	Impassable	cherry/augments/icons/impassable_large.png	1
-1150	BreadAndJam	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-1151	BreadAndCheese	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-1152	Quest_SteelYourHeart	cherry/augments/icons/quest_steelyourheart_large.png	1
-1154	Quest_UrfsChampion	kiwi/augments/icons/quest_urfschampion_large.png	2
-1156	Quest_WoogletsWitchcap	cherry/augments/icons/quest_woogletswitchcap_large.png	2
-1170	ScopedWeapons	cherry/augments/icons/scopedweapons_large.png	0
-1180	BigBrain	cherry/augments/icons/bigbrain_large.png	1
-1181	HeavyHitter	cherry/augments/icons/heavyhitter_large.png	0
-1187	Flashbang	cherry/augments/icons/flashbang_large.png	0
-1194	FeyMagic	cherry/augments/icons/feymagic_large.png	2
-1195	GiantSlayer	cherry/augments/icons/giantslayer_large.png	2
-1204	StackosaurusRex	cherry/augments/icons/stackosaurusrex_large.png	0
-1205	ADAPt	cherry/augments/icons/adapt_large.png	0
-1206	escAPADe	cherry/augments/icons/escapade_large.png	0
-1211	ItsKillingTime	cherry/augments/icons/itskillingtime_large.png	1
-1214	SpinToWin	cherry/augments/icons/spintowin_large.png	0
+1001	ImTheJuggernaut	kiwi/augments/icons/iamthejuggernaut_large.png	2	泰坦的決意
+1002	ApexInventor	cherry/augments/icons/apexinventor_large.png	1	頂尖發明家
+1004	BacktoBasics	cherry/augments/icons/backtobasics_large.png	2	基本功夫
+1005	WeeWooWeeWoo	kiwi/augments/icons/weewooweewoo_large.png	1	嗚咿嗚咿
+1006	BladeWaltz	cherry/augments/icons/bladewaltz_large.png	2	劍舞之心
+1007	BluntForce	cherry/augments/icons/bluntforce_large.png	0	蠻力重擊
+1011	CantTouchThis	cherry/augments/icons/canttouchthis_large.png	2	無法掌握
+1013	CelestialBody	cherry/augments/icons/celestialbody_large.png	1	天界之身
+1015	CircleofDeath	cherry/augments/icons/circleofdeath_large.png	2	死亡循環
+1018	CourageoftheColossus	cherry/augments/icons/courageofthecolossus_large.png	2	巨像之勇氣
+1019	Dashing	cherry/augments/icons/dashing_large.png	2	衝鋒
+1020	DawnbringersResolve	cherry/augments/icons/dawnbringersresolve_large.png	1	黎明使者之決意
+1022	Deft	cherry/augments/icons/deft_large.png	0	手腳麻利
+1025	DiveBomber	cherry/augments/icons/divebomber_large.png	0	自爆炸彈客
+1026	DontBlink	cherry/augments/icons/dontblink_large.png	0	別眨眼
+1027	Earthwake	cherry/augments/icons/earthwake_large.png	2	大地覺醒
+1028	Erosion	cherry/augments/icons/erosion_large.png	0	侵蝕裝甲
+1029	EtherealWeapon	cherry/augments/icons/etherealweapon_large.png	1	幻影武器
+1030	Eureka	cherry/augments/icons/eureka_large.png	2	靈光一閃
+1034	VeilOfWarding	kiwi/augments/icons/poltergeist_large.png	0	守護面紗
+1036	Firebrand	cherry/augments/icons/firebrand_large.png	1	煽風點火
+1037	FirstAidKit	cherry/augments/icons/firstaidkit_large.png	0	急救箱
+1038	FromBeginningToEnd	cherry/augments/icons/frombeginningtoend_large.png	1	自始至終
+1041	Goliath	cherry/augments/icons/goliath_large.png	2	巨人
+1044	IceCold	cherry/augments/icons/icecold_large.png	0	雪地踱步
+1045	InfernalConduit	cherry/augments/icons/infernalconduit_large.png	2	煉獄使者
+1046	InfernalSoul	cherry/augments/icons/infernalsoul_large.png	0	煉獄惡靈
+1047	ItsCritical	cherry/augments/icons/itscritical_large.png	1	痛恨一擊
+1048	JeweledGauntlet	cherry/augments/icons/jeweledgauntlet_large.png	2	寶石手套
+1051	LightemUp	cherry/augments/icons/lightemup_large.png	0	亮起來！
+1053	MadScientist	cherry/augments/icons/madscientist_large.png	2	瘋狂科學家
+1054	MasterofDuality	cherry/augments/icons/masterofduality_large.png	2	雙修大師
+1056	MindtoMatter	cherry/augments/icons/mindtomatter_large.png	0	因心成體
+1057	MountainSoul	cherry/augments/icons/mountainsoul_large.png	0	裂地龍魂
+1058	MysticPunch	cherry/augments/icons/mysticpunch_large.png	2	祕術拳擊
+1060	OceanSoul	cherry/augments/icons/oceansoul_large.png	0	海洋之魂
+1061	OkBoomerang	cherry/augments/icons/okboomerang_large.png	1	棒棒回力鏢
+1062	OmniSoul	cherry/augments/icons/omnisoul_large.png	2	全能之魂
+1063	OutlawsGrit	cherry/augments/icons/outlawsgrit_large.png	1	俠盜恆毅
+1067	RabbleRousing	cherry/augments/icons/rabblerousing_large.png	1	回春
+1068	Recursion	cherry/augments/icons/recursion_large.png	1	循環利用
+1071	ScopierWeapons	cherry/augments/icons/scopierweapons_large.png	1	超狙武器
+1072	SearingDawn	cherry/augments/icons/searingdawn_large.png	1	灼熱黎明
+1073	ShadowRunner	cherry/augments/icons/shadowrunner_large.png	0	飛影跑法
+1074	ShrinkRay	cherry/augments/icons/shrinkray_large.png	1	縮小光線
+1076	SonicBoom	cherry/augments/icons/sonicboom_large.png	0	餘音震盪
+1077	SoulSiphon	cherry/augments/icons/soulsiphon_large.png	1	靈魂虹吸
+1079	SymphonyofWar	cherry/augments/icons/symphonyofwar_large.png	2	戰爭交響曲
+1080	TankItOrLeaveIt	cherry/augments/icons/tankitorleaveit_large.png	0	毫髮無傷
+1081	TapDancer	cherry/augments/icons/tapdancer_large.png	2	輕舞飛揚
+1084	ThreadtheNeedle	cherry/augments/icons/threadtheneedle_large.png	1	穿針引線
+1087	Typhoon	cherry/augments/icons/typhoon_large.png	0	颱風
+1088	UltimateRevolution	cherry/augments/icons/ultimaterevolution_large.png	2	終極革新
+1092	Vulnerability	cherry/augments/icons/vulnerability_large.png	1	見縫插針
+1095	WindspeakersBlessing	cherry/augments/icons/windspeakersblessing_large.png	2	風語者的祝福
+1097	WitchfulThinking	cherry/augments/icons/witchfulthinking_large.png	0	女巫思維
+1098	WithHaste	cherry/augments/icons/withhaste_large.png	1	腳程加速
+1103	BreadAndButter	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	土司和奶油
+1104	Minionmancer	cherry/augments/icons/minionmancer_large.png	1	士兵術師
+1105	Homeguard	cherry/augments/icons/homeguard_large.png	0	溫泉加速
+1112	UltimateUnstoppable	cherry/augments/icons/ultimateunstoppable_large.png	0	無敵大絕
+1113	SkilledSniper	cherry/augments/icons/skilledsniper_large.png	1	老練狙擊手
+1115	ScopiestWeapons	cherry/augments/icons/scopiestweapons_large.png	2	頂狙武器
+1116	Flashy	cherry/augments/icons/flashy_large.png	1	閃光俠
+1118	CriticalHealing	cherry/augments/icons/criticalhealing_large.png	1	暴擊治療
+1129	Marksmage	cherry/augments/icons/marksmage_large.png	1	射手法師
+1133	MagicMissile	assets/maps/particles/kiwi/magicmissile_large.png	1	魔法導彈
+1134	DrawYourSword	cherry/augments/icons/drawyoursword_large.png	2	拔劍吧
+1136	SlapAround	cherry/augments/icons/slaparound_large.png	0	痛打一頓
+1138	Goredrink	cherry/augments/icons/goredrink_large.png	0	飲血
+1141	AllForYou	cherry/augments/icons/allforyou_large.png	1	全部都給你
+1149	Impassable	cherry/augments/icons/impassable_large.png	1	不可通行
+1150	BreadAndJam	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	土司和果醬
+1151	BreadAndCheese	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	土司和起司
+1152	Quest_SteelYourHeart	cherry/augments/icons/quest_steelyourheart_large.png	1	心鋼起來
+1154	Quest_UrfsChampion	kiwi/augments/icons/quest_urfschampion_large.png	2	阿福英雄
+1156	Quest_WoogletsWitchcap	cherry/augments/icons/quest_woogletswitchcap_large.png	2	烏莉特的法帽
+1170	ScopedWeapons	cherry/augments/icons/scopedweapons_large.png	0	射程強化改造
+1180	BigBrain	cherry/augments/icons/bigbrain_large.png	1	超強大腦
+1181	HeavyHitter	cherry/augments/icons/heavyhitter_large.png	0	重型打手
+1187	Flashbang	cherry/augments/icons/flashbang_large.png	0	閃光彈
+1194	FeyMagic	cherry/augments/icons/feymagic_large.png	2	妖精魔法
+1195	GiantSlayer	cherry/augments/icons/giantslayer_large.png	2	巨人殺手
+1204	StackosaurusRex	cherry/augments/icons/stackosaurusrex_large.png	0	堆層暴龍
+1205	ADAPt	cherry/augments/icons/adapt_large.png	0	靈活轉換
+1206	escAPADe	cherry/augments/icons/escapade_large.png	0	轉換惡作劇
+1211	ItsKillingTime	cherry/augments/icons/itskillingtime_large.png	1	殺戮時間
+1214	SpinToWin	cherry/augments/icons/spintowin_large.png	0	一轉就贏
 1220	FanTheHammer	cherry/augments/icons/fanthehammer_large.png	2
-1225	DualWield	cherry/augments/icons/dualwield_large.png	2
-1237	TransmuteGold	cherry/augments/icons/transmutegold_large.png	0
-1238	TransmutePrismatic	cherry/augments/icons/transmuteprismatic_large.png	1
-1243	TransmuteChaos	cherry/augments/icons/transmutechaos_large.png	2
-1301	DivineIntervention	cherry/augments/icons/slowactingpainkillers_large.png	1
-1305	LegDay	cherry/augments/icons/legday_large.png	0
-1308	Firefox	cherry/augments/icons/firfox_large.png	0
-1310	ClownCollege	cherry/augments/icons/clowncollege_large.png	2
-1311	Overflow	cherry/augments/icons/overflow_large.png	1
-1314	MightyShield	kiwi/augments/icons/mightyshield_large.png	0
-1315	SwiftAndSafe	kiwi/augments/icons/swiftandsafe_large.png	0
-1318	Upgrade_ZH	kiwi/augments/icons/upgradezh_large.png	0
-1319	Upgrade_Immolate	kiwi/augments/icons/upgradeimmolate_large.png	0
-1320	Upgrade_Collector	kiwi/augments/icons/upgradecollector_large.png	0
-1322	GetExcited	kiwi/augments/icons/getexcited_large.png	1
-1323	Cruelty	kiwi/augments/icons/cruelty_large.png	2
-1324	ProteinShake	kiwi/augments/icons/proteinshake_large.png	2
-1325	GlassCannon	kiwi/augments/icons/glasscannon_large.png	2
-1326	Nightstalking	kiwi/augments/icons/nightstalking_large.png	1
-1328	CriticalRhythm	kiwi/augments/icons/criticalrhythm_large.png	1
-1329	BiggestSnowballEver	kiwi/augments/icons/biggestsnowballever_large.png	2
-1331	EmpyreanPromise	kiwi/augments/icons/empyreampromise_large.png	2
-1332	OminousPact	cherry/augments/icons/wisdomofages_large.png	2
-1333	EscapePlan	kiwi/augments/icons/escapeplan_large.png	0
-1335	Goldrend	kiwi/augments/icons/goldrend_large.png	2
-1336	Upgrade_IE	kiwi/augments/icons/upgradeie_large.png	1
-1337	KingMe	kiwi/augments/icons/kingme_large.png	2
+1225	DualWield	cherry/augments/icons/dualwield_large.png	2	雙刀流
+1237	TransmuteGold	cherry/augments/icons/transmutegold_large.png	0	質變：金級
+1238	TransmutePrismatic	cherry/augments/icons/transmuteprismatic_large.png	1	質變：稜鏡
+1243	TransmuteChaos	cherry/augments/icons/transmutechaos_large.png	2	質變：大混亂
+1301	DivineIntervention	cherry/augments/icons/slowactingpainkillers_large.png	1	聖光顯靈
+1305	LegDay	cherry/augments/icons/legday_large.png	0	腿部訓練日
+1308	Firefox	cherry/augments/icons/firfox_large.png	0	火狐
+1310	ClownCollege	cherry/augments/icons/clowncollege_large.png	2	小丑學院
+1311	Overflow	cherry/augments/icons/overflow_large.png	1	溢流
+1314	MightyShield	kiwi/augments/icons/mightyshield_large.png	0	巨大盾牌
+1315	SwiftAndSafe	kiwi/augments/icons/swiftandsafe_large.png	0	又快又穩
+1318	Upgrade_ZH	kiwi/augments/icons/upgradezh_large.png	0	升級中婭沙漏
+1319	Upgrade_Immolate	kiwi/augments/icons/upgradeimmolate_large.png	0	升級獻祭
+1320	Upgrade_Collector	kiwi/augments/icons/upgradecollector_large.png	0	升級收藏家
+1322	GetExcited	kiwi/augments/icons/getexcited_large.png	1	狂躁！
+1323	Cruelty	kiwi/augments/icons/cruelty_large.png	2	殘忍
+1324	ProteinShake	kiwi/augments/icons/proteinshake_large.png	2	蛋白飲
+1325	GlassCannon	kiwi/augments/icons/glasscannon_large.png	2	玻璃大砲
+1326	Nightstalking	kiwi/augments/icons/nightstalking_large.png	1	暗夜潛行
+1328	CriticalRhythm	kiwi/augments/icons/criticalrhythm_large.png	1	暴擊節奏
+1329	BiggestSnowballEver	kiwi/augments/icons/biggestsnowballever_large.png	2	巨無霸雪球
+1331	EmpyreanPromise	kiwi/augments/icons/empyreampromise_large.png	2	幻焰之誓
+1332	OminousPact	cherry/augments/icons/wisdomofages_large.png	2	不祥契約
+1333	EscapePlan	kiwi/augments/icons/escapeplan_large.png	0	逃跑計畫
+1335	Goldrend	kiwi/augments/icons/goldrend_large.png	2	黃金撕裂
+1336	Upgrade_IE	kiwi/augments/icons/upgradeie_large.png	1	升級無盡之刃
+1337	KingMe	kiwi/augments/icons/kingme_large.png	2	封我為王
 1339	LaserHeal	kiwi/augments/icons/laseheal_large.png	2
 1342	SnowballRoulette	kiwi/augments/icons/snowballupgrade_large.png	1
-1343	Quest_Sneakerhead	kiwi/augments/icons/sneakerhead_large.png	2
-1344	FinalForm	kiwi/augments/icons/finalform_large.png	2
+1343	Quest_Sneakerhead	kiwi/augments/icons/sneakerhead_large.png	2	球鞋收藏家
+1344	FinalForm	kiwi/augments/icons/finalform_large.png	2	最終型態
 1345	SpiritualPurification	kiwi/augments/icons/spiritualpurification_large.png	1
-1347	Poltergeist	kiwi/augments/icons/poltergeist_large.png	0
-1348	Flash2	kiwi/augments/icons/flash2_large.png	0
-1349	UltimateAwakening	kiwi/augments/icons/zerohour_large.png	2
-1353	TankEngine	cherry/augments/icons/tank_engine_large.png	1
+1347	Poltergeist	kiwi/augments/icons/poltergeist_large.png	0	搗蛋鬼
+1348	Flash2	kiwi/augments/icons/flash2_large.png	0	二次閃現
+1349	UltimateAwakening	kiwi/augments/icons/zerohour_large.png	2	大絕覺醒
+1353	TankEngine	cherry/augments/icons/tank_engine_large.png	1	坦克引擎
 1356	CriticalMissile	kiwi/augments/icons/criticalmissile_large.png	1
-1358	PinballSnowball	kiwi/augments/icons/pinballsnowball_large.png	1
-1361	Quest_VoidImmolation	kiwi/augments/icons/quest_voidimmolation_large.png	2
-1373	ShrinkEngine	kiwi/augments/icons/shrinkengine_large.png	1
-1375	SoulEater	kiwi/augments/icons/souleater_large.png	1
-1379	Upgrade_SwordOfBlossom	kiwi/augments/icons/upgrademikaelsblessing_large.png	2
-1384	Donation	kiwi/augments/icons/donation_large.png	1
-1386	YouSpinMeRightRound	kiwi/augments/icons/youspinmerightround_large.png	0
-1388	InfiniteRecursion	kiwi/augments/icons/infiniterecursion_large.png	2
-1389	HandOfBaron	kiwi/augments/icons/handofbaron_large.png	2
-1390	PhenomenalEvil	kiwi/augments/icons/aram_phenomenalevil_large.png	1
-1392	GoldenSnowball	kiwi/augments/icons/goldensnowball_large.png	2
+1358	PinballSnowball	kiwi/augments/icons/pinballsnowball_large.png	1	彈珠台
+1361	Quest_VoidImmolation	kiwi/augments/icons/quest_voidimmolation_large.png	2	伊卡西亞殞落
+1373	ShrinkEngine	kiwi/augments/icons/shrinkengine_large.png	1	縮小引擎
+1375	SoulEater	kiwi/augments/icons/souleater_large.png	1	食魂者
+1379	Upgrade_SwordOfBlossom	kiwi/augments/icons/upgrademikaelsblessing_large.png	2	升級破曉綻放之劍
+1384	Donation	kiwi/augments/icons/donation_large.png	1	斗內
+1386	YouSpinMeRightRound	kiwi/augments/icons/youspinmerightround_large.png	0	把我耍得團團轉
+1388	InfiniteRecursion	kiwi/augments/icons/infiniterecursion_large.png	2	無限循環
+1389	HandOfBaron	kiwi/augments/icons/handofbaron_large.png	2	巴龍之爪
+1390	PhenomenalEvil	kiwi/augments/icons/aram_phenomenalevil_large.png	1	極度邪惡
+1392	GoldenSnowball	kiwi/augments/icons/goldensnowball_large.png	2	神聖雪球
 1400	TrainOfTheDead	kiwi/augments/icons/nightstalking_large.png	1
-1401	GrowthSpurt	kiwi/augments/icons/growthspurt_large.png	1
-1402	StatsOnStatsOnStats	cherry/augments/icons/statsonstatsonstats_large.png	2
-1403	StatsOnStats	cherry/augments/icons/statsonstats_large.png	1
-1404	Stats	cherry/augments/icons/stats_large.png	0
+1401	GrowthSpurt	kiwi/augments/icons/growthspurt_large.png	1	急遽成長
+1402	StatsOnStatsOnStats	cherry/augments/icons/statsonstatsonstats_large.png	2	能力值堆堆堆起來！
+1403	StatsOnStats	cherry/augments/icons/statsonstats_large.png	1	能力值堆起來！
+1404	Stats	cherry/augments/icons/stats_large.png	0	能力值！
 1406	GrandmasChiliOil	kiwi/augments/icons/grandmaschilioil_large.png	1
 1409	Poro_Blast	kiwi/augments/icons/poroblast_large.png	1
-1413	StuckInHereWithMe	kiwi/augments/icons/stuckinherewithme_large.png	2
+1413	StuckInHereWithMe	kiwi/augments/icons/stuckinherewithme_large.png	2	隨我同困
 1414	Dropybara_Active	cherry/augments/icons/orbitallaser_large.png	2
-1415	Twinfire	kiwi/augments/icons/twinfire_large.png	0
-1416	HextechSoul	cherry/augments/icons/infernalsoul_large.png	0
-1420	Sonata	kiwi/augments/icons/sonata_large.png	1
-1421	PromQueen	kiwi/augments/icons/promqueen_large.png	2
-1996	Upgrade_Sheen	kiwi/augments/icons/upgradesheen_large.png	1
-2004	EmpoweredByTheFaithful	kiwi/augments/icons/empoweredbythefaithful_large.png	2
-2005	InfernoTriggered	cherry/augments/icons/madscientist_large.png	2
+1415	Twinfire	kiwi/augments/icons/twinfire_large.png	0	雙響炮
+1416	HextechSoul	cherry/augments/icons/infernalsoul_large.png	0	海克斯科技龍魂
+1420	Sonata	kiwi/augments/icons/sonata_large.png	1	奏鳴曲
+1421	PromQueen	kiwi/augments/icons/promqueen_large.png	2	舞會皇后
+1996	Upgrade_Sheen	kiwi/augments/icons/upgradesheen_large.png	1	升級閃耀劍
+2004	EmpoweredByTheFaithful	kiwi/augments/icons/empoweredbythefaithful_large.png	2	因信得力
+2005	InfernoTriggered	cherry/augments/icons/madscientist_large.png	2	觸發地獄火狂襲
 2006	Dropkick	kiwi/augments/icons/dropkick_large.png	2
-2009	Zealot	kiwi/augments/icons/zealot_large.png	0
-2010	DoubleTap	cherry/augments/icons/dualwield_large.png	2
-2016	Juiced	kiwi/augments/icons/juiced_large.png	0
-2018	Purist_Caster	kiwi/augments/icons/puristcaster_large.png	0
-2026	KillSecured	kiwi/augments/icons/killsecure_large.png	0
+2009	Zealot	kiwi/augments/icons/zealot_large.png	0	狂戰士
+2010	DoubleTap	cherry/augments/icons/dualwield_large.png	2	雙重命中
+2016	Juiced	kiwi/augments/icons/juiced_large.png	0	強化攻擊
+2018	Purist_Caster	kiwi/augments/icons/puristcaster_large.png	0	純粹 - 法師
+2026	KillSecured	kiwi/augments/icons/killsecure_large.png	0	收頭好手
 2031	DropBear	cherry/augments/icons/drop_bear.png	2
-2032	FishBait	kiwi/augments/icons/fishbait_large.png	1
+2032	FishBait	kiwi/augments/icons/fishbait_large.png	1	鯊魚誘餌
 2042	BrushPower	kiwi/augments/icons/brushpower_large.png	1
-2043	NatureIsHealing	kiwi/augments/icons/natureishealing_large.png	1
-2054	SpellVolley	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2
-2055	Multishot	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2
-2062	EchoCast	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2
-2064	Quickstep	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-2065	Terror	cherry/augments/icons/desecrator_large.png	1
-2072	Missile_Split	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2
-2073	SustainingStrike	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0
-2076	TitansPulse	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0
-2077	DarkWind	kiwi/augments/icons/upgradehubris_large.png	1
-2078	ChainReaction	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-2080	Snowbomb	kiwi/augments/icons/snowbomb_large.png	1
+2043	NatureIsHealing	kiwi/augments/icons/natureishealing_large.png	1	自然治療
+2054	SpellVolley	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2	三連射
+2055	Multishot	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2	多重射擊
+2062	EchoCast	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2	共鳴施放
+2064	Quickstep	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	快步移動
+2065	Terror	cherry/augments/icons/desecrator_large.png	1	恐懼
+2072	Missile_Split	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2	法術逬裂
+2073	SustainingStrike	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0	虹吸
+2076	TitansPulse	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0	果斷
+2077	DarkWind	kiwi/augments/icons/upgradehubris_large.png	1	貪婪束縛
+2078	ChainReaction	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	連鎖反應
+2080	Snowbomb	kiwi/augments/icons/snowbomb_large.png	1	雪爆
 2082	Equilibrium	kiwi/augments/icons/equillibrium_large.png	1
-2083	BurstingTeeth	kiwi/augments/icons/questburstingteeth_large.png	1
-2087	Archmage	cherry/augments/icons/eureka_large.png	2
-2088	Snowday	kiwi/augments/icons/snowday_large.png	0
-2091	EndlessDecimation	cherry/augments/icons/endlessdecimate_large.png	1
-2096	LittleExtraHelp	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-2098	EndlessHunt	cherry/augments/icons/dashing_large.png	2
-2099	DivineDomain	kiwi/augments/icons/glasscannon_large.png	2
-2100	SpecializedRecursion	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-2102	PressureCooker	kiwi/augments/icons/questpressurecooker_large.png	1
-2103	BangBang	kiwi/augments/icons/questbangbang_large.png	1
-2104	SpiritBomb	kiwi/augments/icons/spiritbomb_large.png	2
-2107	Hellbent	kiwi/augments/icons/hellbent_large.png	2
-2109	SnapBack	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-2111	Bonk	kiwi/augments/icons/bonk_large.png	1
-2115	SquishySlappyGrab	kiwi/augments/icons/squishyslappygrab_large.png	2
-2116	SpecializedEmpowerment	cherry/augments/icons/marksmage_large.png	1
-2119	Overextender	kiwi/augments/icons/overextender_large.png	1
-2123	Overloaded	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2
-2125	ItsGoTime	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0
-2126	KeepGoing	cherry/augments/icons/lightningstrikes_large.png	1
-2127	ForgedByTheMaster	kiwi/augments/icons/forgedbythemaster_large.png	0
+2083	BurstingTeeth	kiwi/augments/icons/questburstingteeth_large.png	1	牙仙
+2087	Archmage	cherry/augments/icons/eureka_large.png	2	大法師
+2088	Snowday	kiwi/augments/icons/snowday_large.png	0	降雪之日
+2091	EndlessDecimation	cherry/augments/icons/endlessdecimate_large.png	1	無盡屠滅
+2096	LittleExtraHelp	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	小小助力
+2098	EndlessHunt	cherry/augments/icons/dashing_large.png	2	吃過路兵
+2099	DivineDomain	kiwi/augments/icons/glasscannon_large.png	2	昇華儀式
+2100	SpecializedRecursion	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	疾速追擊
+2102	PressureCooker	kiwi/augments/icons/questpressurecooker_large.png	1	壓力鍋
+2103	BangBang	kiwi/augments/icons/questbangbang_large.png	1	超遠射擊
+2104	SpiritBomb	kiwi/augments/icons/spiritbomb_large.png	2	靈魂炸彈
+2107	Hellbent	kiwi/augments/icons/hellbent_large.png	2	陰魂不散
+2109	SnapBack	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	躍回
+2111	Bonk	kiwi/augments/icons/bonk_large.png	1	當頭棒喝！
+2115	SquishySlappyGrab	kiwi/augments/icons/squishyslappygrab_large.png	2	伸縮手掌黏黏樂
+2116	SpecializedEmpowerment	cherry/augments/icons/marksmage_large.png	1	追求力量
+2119	Overextender	kiwi/augments/icons/overextender_large.png	1	過度延伸
+2123	Overloaded	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2	輸出超負荷
+2125	ItsGoTime	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0	該出手了
+2126	KeepGoing	cherry/augments/icons/lightningstrikes_large.png	1	重新載入
+2127	ForgedByTheMaster	kiwi/augments/icons/forgedbythemaster_large.png	0	大師鑄造
 2128	BloodMoneyBurn	kiwi/augments/icons/bloodmoney2_large.png	1
-2129	Terraind	cherry/augments/icons/lightningstrikes_large.png	1
-2131	DontChangeTheChannel	kiwi/augments/icons/dontchangethechannel_large.png	0
-2132	WarlockJuicebox	kiwi/augments/icons/warlockjuicebox_large.png	1
-2133	MercysStrike	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-2134	SurgeField	kiwi/augments/icons/surgefield_large.png	2
-2135	Overkill	cherry/augments/icons/symphonyofwar_large.png	2
-2136	TrustyWeapon	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0
+2129	Terraind	cherry/augments/icons/lightningstrikes_large.png	1	劃地為王
+2131	DontChangeTheChannel	kiwi/augments/icons/dontchangethechannel_large.png	0	別轉台
+2132	WarlockJuicebox	kiwi/augments/icons/warlockjuicebox_large.png	1	術士果汁盒
+2133	MercysStrike	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	慈悲之擊
+2134	SurgeField	kiwi/augments/icons/surgefield_large.png	2	高能量場域
+2135	Overkill	cherry/augments/icons/symphonyofwar_large.png	2	針插
+2136	TrustyWeapon	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0	可靠武器
 2137	PatOnTheBack	kiwi/augments/icons/patontheback_large.png	1
-2138	WardingWeapon	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0
-2139	PinCushion	kiwi/augments/icons/pincushion_large.png	1
-2140	Upgrade_Ravenous	kiwi/augments/icons/upgradesheen_large.png	1
-2141	Quest_UltraHydra	kiwi/augments/icons/ultrahydra_large.png	2
-2143	Upgrade_SunderedSky	kiwi/augments/icons/upgradeie_large.png	1
-2144	DoubleDefense	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0
-2157	Upgrade_DeathDance	kiwi/augments/icons/upgradedeathdance_large.png	0
-3004	GetJinxed	kiwi/augments/icons/overextender_large.png	1
-3016	ThirdTimesTheHarm	kiwi/augments/icons/silverbeats_large.png	2
-3018	BigShot	kiwi/augments/icons/bigshot_large.png	2
-3025	Sound_Barrier	kiwi/augments/icons/swiftandsafe_large.png	0
-3036	DoubleTime	kiwi/augments/icons/aram_phenomenalevil_large.png	1
-3039	Salvation	kiwi/augments/icons/salvation_large.png	1
-3048	BouncingBees	kiwi/augments/icons/kingme_large.png	2
-3049	ArmoredImpact	kiwi/augments/icons/armoredimpact_large.png	1
-3051	BlueBarrier	kiwi/augments/icons/bluenote_large.png	0
-3052	HandsOffTheTalent	kiwi/augments/icons/bonk_large.png	0
-3053	MoshMonster	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2
-3055	UltimateRecursion	kiwi/augments/icons/zealot_large.png	0
-3058	TickleMonster	kiwi/augments/icons/ticklemonster_large.png	1
-3059	NoManaNoProblem	kiwi/augments/icons/nomananoproblem_large.png	0
-3060	OneHitWonder	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-3063	GiftoftheDrowned	kiwi/augments/icons/giftofthedrowned_large.png	0
-3071	BrassBlast	kiwi/augments/icons/camo_large.png	1
-3075	Recoil	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-3078	TheBoomAndTheBass	kiwi/augments/icons/theboomandthebass_large.png	1
-3079	Totentanz	kiwi/augments/icons/totentanz_large.png	2
-3081	WeaponOfDestiny	kiwi/augments/icons/protagonistssignatureweapon_large.png	1
-3085	FlowOfSpirit	kiwi/augments/icons/genericabilityaugmenticon_gold.png	0
-3086	BEES	kiwi/augments/icons/bees_large.png	1
-3088	CrimsonCobalt	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-3094	LichBrain	kiwi/augments/icons/lichbrain_large.png	0
-3116	TakeemDownDownDown	kiwi/augments/icons/takeemdowndowndown_large.png	1
-3118	ArcaneAxiom	kiwi/augments/icons/arcaneaxiom_large.png	1
-3121	Fruitify	kiwi/augments/icons/fruitseason_large.png	0
-3123	JeweledBracelet	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1
-3129	SapMagic	kiwi/augments/icons/mercysstrike_large.png	1
-3131	StillHere	kiwi/augments/icons/stillhere_large.png	1
-3132	HeavyIsTheCrown	kiwi/augments/icons/heavyisthecrown_large.png	1
-3134	LonelyWarrior	kiwi/augments/icons/adamant_large.png	0
-3149	GroupHug	kiwi/augments/icons/empyreampromise_large.png	2
-3150	Upgrade_Stormsurge	kiwi/augments/icons/upgradehubris_large.png	1
-3159	RISE	kiwi/augments/icons/zerohour_large.png	2
-3163	EnchantingButterflies	kiwi/augments/icons/enchantedbuttery_large.png	1
-3170	GoH_PentakillAug_Q	kiwi/augments/icons/pentakill_large.png	1
-3171	GoH_PentakillAug_W	kiwi/augments/icons/pentakill_large.png	1
-3172	GoH_PentakillAug_E	kiwi/augments/icons/pentakill_large.png	1
-3173	GoH_PentakillAug_R	kiwi/augments/icons/pentakill_large.png	1
-3176	GoH_PentakillAug_Generic	kiwi/augments/icons/pentakill_large.png	1
-3262	SlimeTime	cherry/augments/icons/slimetime_large.png	0
-3263	SteadfastPresence	kiwi/augments/icons/steadfastpresence_large.png	1
-3264	MysticGuard	kiwi/augments/icons/mysticguard_large.png	0
-3265	Fortified	kiwi/augments/icons/fortified_large.png	0
-12317	PandorasBox	cherry/augments/icons/pandoras_box_large.png	2
+2138	WardingWeapon	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0	適性之護
+2139	PinCushion	kiwi/augments/icons/pincushion_large.png	1	豪豬
+2140	Upgrade_Ravenous	kiwi/augments/icons/upgradesheen_large.png	1	升級狂怒九頭蛇
+2141	Quest_UltraHydra	kiwi/augments/icons/ultrahydra_large.png	2	究極九頭蛇
+2143	Upgrade_SunderedSky	kiwi/augments/icons/upgradeie_large.png	1	升級突破天際
+2144	DoubleDefense	kiwi/augments/icons/genericabilityaugmenticon_silver.png	0	能力強化
+2157	Upgrade_DeathDance	kiwi/augments/icons/upgradedeathdance_large.png	0	升級死亡之舞
+3004	GetJinxed	kiwi/augments/icons/overextender_large.png	1	大鬧一場
+3016	ThirdTimesTheHarm	kiwi/augments/icons/silverbeats_large.png	2	三度傷害
+3018	BigShot	kiwi/augments/icons/bigshot_large.png	2	狂暴一擊
+3025	Sound_Barrier	kiwi/augments/icons/swiftandsafe_large.png	0	音障
+3036	DoubleTime	kiwi/augments/icons/aram_phenomenalevil_large.png	1	雙招連擊
+3039	Salvation	kiwi/augments/icons/salvation_large.png	1	救贖
+3048	BouncingBees	kiwi/augments/icons/kingme_large.png	2	彈跳蜜蜂
+3049	ArmoredImpact	kiwi/augments/icons/armoredimpact_large.png	1	裝甲衝擊
+3051	BlueBarrier	kiwi/augments/icons/bluenote_large.png	0	藍色屏障
+3052	HandsOffTheTalent	kiwi/augments/icons/bonk_large.png	0	讓專業的來
+3053	MoshMonster	kiwi/augments/icons/genericabilityaugmenticon_prismatic.png	2	衝撞怪獸
+3055	UltimateRecursion	kiwi/augments/icons/zealot_large.png	0	大絕循環
+3058	TickleMonster	kiwi/augments/icons/ticklemonster_large.png	1	搔癢怪獸
+3059	NoManaNoProblem	kiwi/augments/icons/nomananoproblem_large.png	0	沒有魔力也沒問題
+3060	OneHitWonder	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	一片歌手
+3063	GiftoftheDrowned	kiwi/augments/icons/giftofthedrowned_large.png	0	溺者贈禮
+3071	BrassBlast	kiwi/augments/icons/camo_large.png	1	銅管爆破
+3075	Recoil	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	後座力
+3078	TheBoomAndTheBass	kiwi/augments/icons/theboomandthebass_large.png	1	轟鳴低音
+3079	Totentanz	kiwi/augments/icons/totentanz_large.png	2	死亡之舞
+3081	WeaponOfDestiny	kiwi/augments/icons/protagonistssignatureweapon_large.png	1	命定武器
+3085	FlowOfSpirit	kiwi/augments/icons/genericabilityaugmenticon_gold.png	0	活力流轉
+3086	BEES	kiwi/augments/icons/bees_large.png	1	蜜蜂來襲！！！
+3088	CrimsonCobalt	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	血色鈷石
+3094	LichBrain	kiwi/augments/icons/lichbrain_large.png	0	巫妖思維
+3116	TakeemDownDownDown	kiwi/augments/icons/takeemdowndowndown_large.png	1	全面擊潰
+3118	ArcaneAxiom	kiwi/augments/icons/arcaneaxiom_large.png	1	奧術公理
+3121	Fruitify	kiwi/augments/icons/fruitseason_large.png	0	果實化
+3123	JeweledBracelet	kiwi/augments/icons/genericabilityaugmenticon_gold.png	1	寶石手鍊
+3129	SapMagic	kiwi/augments/icons/mercysstrike_large.png	1	魔法樹液
+3131	StillHere	kiwi/augments/icons/stillhere_large.png	1	屹立不退
+3132	HeavyIsTheCrown	kiwi/augments/icons/heavyisthecrown_large.png	1	沉重王冠
+3134	LonelyWarrior	kiwi/augments/icons/adamant_large.png	0	孤勇者
+3149	GroupHug	kiwi/augments/icons/empyreampromise_large.png	2	大家來抱抱
+3150	Upgrade_Stormsurge	kiwi/augments/icons/upgradehubris_large.png	1	升級雷霆風暴
+3159	RISE	kiwi/augments/icons/zerohour_large.png	2	崛起
+3163	EnchantingButterflies	kiwi/augments/icons/enchantedbuttery_large.png	1	迷人蝶影
+3170	GoH_PentakillAug_Q	kiwi/augments/icons/pentakill_large.png	1	重金屬
+3171	GoH_PentakillAug_W	kiwi/augments/icons/pentakill_large.png	1	力量金屬
+3172	GoH_PentakillAug_E	kiwi/augments/icons/pentakill_large.png	1	鞭擊金屬
+3173	GoH_PentakillAug_R	kiwi/augments/icons/pentakill_large.png	1	末日金屬
+3176	GoH_PentakillAug_Generic	kiwi/augments/icons/pentakill_large.png	1	   
+3262	SlimeTime	cherry/augments/icons/slimetime_large.png	0	史萊姆時間
+3263	SteadfastPresence	kiwi/augments/icons/steadfastpresence_large.png	1	亦加堅定
+3264	MysticGuard	kiwi/augments/icons/mysticguard_large.png	0	祕術衛士
+3265	Fortified	kiwi/augments/icons/fortified_large.png	0	全面強化
+12317	PandorasBox	cherry/augments/icons/pandoras_box_large.png	2	潘朵拉的寶盒

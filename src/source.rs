@@ -1,5 +1,6 @@
 mod cache;
 mod icons;
+mod mayhem;
 mod repr;
 pub use icons::{Icon, Icons, augment_rarity};
 
@@ -27,6 +28,7 @@ pub enum Position {
 pub struct Source {
     directory: PathBuf,
     send: fn(Value) -> Result<String>,
+    get: fn(&str) -> Result<String>,
 }
 
 impl Source {
@@ -34,6 +36,18 @@ impl Source {
         Ok(Self {
             directory: cache::directory()?,
             send: post,
+            get: |url| {
+                Ok(client()
+                    .get(url)
+                    .header("Accept", "application/json")
+                    .config()
+                    .timeout_global(Some(Duration::from_secs(8)))
+                    .build()
+                    .call()
+                    .map_err(|e| format!("{url}: {e}"))?
+                    .body_mut()
+                    .read_to_string()?)
+            },
         })
     }
 
@@ -84,13 +98,39 @@ impl Source {
                     .key
                     .parse::<u32>()
                     .map_err(|_| "請更新英雄名單以取得英雄編號")?;
-                let body = (self.send)(augment_request(champion_id))?;
-                build.augments = Some(repr::augments(&response_text(&body)?, champion_id)?);
+                let localized = (self.send)(augment_request(champion_id))
+                    .and_then(|body| repr::augments(&response_text(&body)?, champion_id));
+                build.augments = Some(match mayhem::fetch(self.get, champion_id) {
+                    Ok((patch, mut rows)) => {
+                        build.mayhem_patch = Some(patch);
+                        match localized {
+                            Ok(names) => {
+                                let mut names: BTreeMap<_, _> =
+                                    names.into_iter().map(|a| (a.id, a.name)).collect();
+                                for row in &mut rows {
+                                    if let Some(name) = names.remove(&row.id) {
+                                        row.name = name;
+                                    }
+                                }
+                            }
+                            Err(e) => eprintln!("無法取得繁體增幅名稱：{e}"),
+                        }
+                        rows
+                    }
+                    Err(e) => {
+                        eprintln!("大混戰資料載入失敗：{e}");
+                        localized.map_err(|other| format!("大混戰：{e} · 一般大亂鬥：{other}"))?
+                    }
+                });
             }
             Ok(build)
         })?;
-        if matches!(mode, Mode::Aram) && result.data.augments.is_none() {
-            result.status.push_str(" · 請重新整理以取得強化符文");
+        if matches!(mode, Mode::Aram) {
+            match &result.data.mayhem_patch {
+                Some(patch) => result.status.push_str(&format!(" · 大混戰 {patch}")),
+                None if result.data.augments.is_some() => result.status.push_str(" · 一般大亂鬥"),
+                None => result.status.push_str(" · 請重新整理以取得強化符文"),
+            }
         }
         Ok(result)
     }
@@ -98,6 +138,9 @@ impl Source {
 
 fn client() -> ureq::Agent {
     ureq::Agent::config_builder()
+        // Coalesce small CONNECT writes; some proxies stall on fragmented requests.
+        .no_delay(false)
+        .user_agent(concat!("lol-build-tool/", env!("CARGO_PKG_VERSION")))
         .tls_config(
             ureq::tls::TlsConfig::builder()
                 .root_certs(ureq::tls::RootCerts::PlatformVerifier)
@@ -269,7 +312,11 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir(&directory)?;
-        Ok(Source { directory, send })
+        Ok(Source {
+            directory,
+            send,
+            get: |_| Err("offline".into()),
+        })
     }
 
     #[test]
@@ -286,7 +333,9 @@ mod tests {
             assert_eq!(args["position"], "mid");
             Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
         })?;
-        let build = source.build(&ahri(), Mode::default(), true)?.data;
+        let result = source.build(&ahri(), Mode::default(), true)?;
+        assert!(result.status.contains("一般大亂鬥"));
+        let build = result.data;
         assert_eq!(build.augments.unwrap()[0].name, "鋼管爆破");
         assert_eq!(build.core[0], "盧登夥伴");
         assert_eq!(build.primary[1], "靈魂收割");
@@ -296,6 +345,86 @@ mod tests {
         assert_eq!(build.rune_ids["靈魂收割"], 8128);
         assert_eq!(build.secondary, ["精準", "氣定神閒", "致命一擊"]);
         assert_eq!(build.mods, ["技能加速", "適性之力", "成長生命"]);
+        std::fs::remove_dir_all(source.directory)?;
+        Ok(())
+    }
+
+    #[test]
+    fn mayhem_uses_rank_rarity_and_localized_names_across_cache_and_refresh() -> Result<()> {
+        let mut source = fixture_source(|request| {
+            if request["params"]["name"] == "lol_list_aram_augments" {
+                return Ok(reply(include_str!("../tests/fixtures/ahri-augments.txt")));
+            }
+            Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
+        })?;
+        source.get = |url| match url {
+            "https://data.dtodo.cn/api/client/v1/config" => {
+                Ok(r#"{"gamePatch":"16.24","dataVersion":"16.24.5"}"#.into())
+            }
+            "https://data.dtodo.cn/api/client/v1/data/16.24.5/champions/103.json" => {
+                Ok(include_str!("../tests/fixtures/ahri-mayhem.json").into())
+            }
+            _ => panic!("unexpected URL: {url}"),
+        };
+        let fresh = source.build(&ahri(), Mode::Aram, false)?;
+        assert!(fresh.status.contains("大混戰 16.24"));
+        source.get = |_| panic!("cached Mayhem should work offline");
+        let cached = source.build(&ahri(), Mode::Aram, false)?;
+        assert!(cached.status.contains("大混戰 16.24"));
+        let rows = cached.data.augments.unwrap();
+        assert_eq!(
+            rows.iter().map(|a| a.id).collect::<Vec<_>>(),
+            [1030, 1097, 1004, 3071, 1044]
+        );
+        assert!(
+            rows[0]
+                .icon_url
+                .as_ref()
+                .unwrap()
+                .ends_with("/eureka_large.png")
+        );
+        let graded = crate::augment_rows(&rows);
+        assert_eq!(
+            graded
+                .iter()
+                .map(|r| (r.grade.as_str(), r.rarity))
+                .collect::<Vec<_>>(),
+            [("S", 3), ("S", 1), ("A", 3), ("B", 2), ("C", 1)]
+        );
+        assert_eq!(graded[3].name, "鋼管爆破");
+        assert_eq!(graded[1].name, "女巫思維");
+        source.get = |_| Ok("{}".into());
+        let fallback = source.build(&ahri(), Mode::Aram, true)?;
+        assert!(fallback.status.contains("一般大亂鬥"));
+        assert_eq!(fallback.data.augments.unwrap()[0].id, 3071);
+        std::fs::remove_dir_all(source.directory)?;
+        Ok(())
+    }
+
+    #[test]
+    fn mayhem_without_mcp_uses_local_names_then_original_and_api_rarity() -> Result<()> {
+        let mut source = fixture_source(|request| {
+            if request["params"]["name"] == "lol_list_aram_augments" {
+                return Err("offline".into());
+            }
+            Ok(reply(include_str!("../tests/fixtures/ahri-aram.txt")))
+        })?;
+        source.get = |url| {
+            if url.ends_with("/config") {
+                return Ok(r#"{"gamePatch":"16.24","dataVersion":"16.24.5"}"#.into());
+            }
+            let mut data: Value =
+                serde_json::from_str(include_str!("../tests/fixtures/ahri-mayhem.json"))?;
+            data["augments"][0]["id"] = json!(999999);
+            data["augments"][1]["rarity"] = json!(0);
+            data["augments"].as_array_mut().unwrap().reverse();
+            Ok(data.to_string())
+        };
+        let build = source.build(&ahri(), Mode::Aram, false)?.data;
+        let rows = crate::augment_rows(&build.augments.unwrap());
+        assert_eq!(rows[0].name, "靈光一閃");
+        assert_eq!(rows[0].rarity, 1);
+        assert_eq!(rows[2].name, "回归基本功");
         std::fs::remove_dir_all(source.directory)?;
         Ok(())
     }
@@ -350,6 +479,15 @@ mod tests {
         assert_eq!(ranked.core[0], "惡意");
         assert_eq!(cached_mid.primary[1], "死亡電刑");
         assert_eq!(aram.primary[1], "靈魂收割");
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires live aramgg"]
+    fn live_mayhem() -> Result<()> {
+        let (patch, rows) = mayhem::fetch(Source::new()?.get, 103)?;
+        assert!(!patch.is_empty());
+        assert!(!rows.is_empty());
         Ok(())
     }
 

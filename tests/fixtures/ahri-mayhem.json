@@ -1,0 +1,31 @@
+{
+  "dataVersion": "16.24.5",
+  "championId": 103,
+  "augments": [
+    {
+      "id": 1004, "name": "回归基本功", "rarity": 2, "rarityName": "prismatic",
+      "iconUrl": "https://cdn.dtodo.cn/hextech/augment-icons/backtobasics_large.png",
+      "stats": {"tier": 2, "rank": 64, "total": 139, "games": 1992, "winRate": 0.5527, "pickRate": 0.0134}
+    },
+    {
+      "id": 1030, "name": "尤里卡", "rarity": 2, "rarityName": "prismatic",
+      "iconUrl": "https://cdn.dtodo.cn/hextech/augment-icons/eureka_large.png",
+      "stats": {"tier": 1, "rank": 1, "total": 139, "games": 18195, "winRate": 0.5555, "pickRate": 0.1361}
+    },
+    {
+      "id": 1044, "name": "冰寒", "rarity": 0, "rarityName": "silver",
+      "iconUrl": "https://cdn.dtodo.cn/hextech/augment-icons/icecold_large.png",
+      "stats": {"tier": 4, "rank": 114, "total": 139, "games": 570, "winRate": 0.486, "pickRate": 0.0058}
+    },
+    {
+      "id": 1097, "name": "巫师式思考", "rarity": 0, "rarityName": "silver",
+      "iconUrl": "https://cdn.dtodo.cn/hextech/augment-icons/witchfulthinking_large.png",
+      "stats": {"tier": 1, "rank": 13, "total": 139, "games": 8338, "winRate": 0.5173, "pickRate": 0.0719}
+    },
+    {
+      "id": 3071, "name": "黄铜爆音", "rarity": 1, "rarityName": "gold",
+      "iconUrl": "https://cdn.dtodo.cn/hextech/augment-icons/camo_large.png",
+      "stats": {"tier": 3, "rank": 94, "total": 139, "games": 1682, "winRate": 0.4822, "pickRate": 0.0104}
+    }
+  ]
+}

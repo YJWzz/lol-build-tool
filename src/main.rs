@@ -25,10 +25,14 @@ impl Champion {
     }
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Default, Debug, Deserialize, Serialize)]
 struct Augment {
     id: u32,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rarity: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    icon_url: Option<String>,
     desc: String,
     tier: u8,
     performance: f64,
@@ -37,6 +41,8 @@ struct Augment {
 
 #[derive(Default, Debug, Deserialize, Serialize)]
 struct Build {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mayhem_patch: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     augments: Option<Vec<Augment>>,
     #[serde(default)]
@@ -78,7 +84,7 @@ struct Selection {
     current: Arc<()>,
     icon_queue: Option<std::sync::mpsc::Sender<Icon>>,
     augments: ModelRc<AugmentRow>,
-    augment_ids: Vec<u32>,
+    augment_icons: Vec<(u32, Option<String>)>,
     version: String,
 }
 
@@ -123,8 +129,8 @@ fn display(ui: &App, hero: Champion, b: Build) {
         s.version = hero.version.clone();
         s.icon_queue = None;
         let augments = b.augments.unwrap_or_default();
-        s.augment_ids = augments.iter().map(|a| a.id).collect();
         s.augments = ModelRc::new(VecModel::from(augment_rows(&augments)));
+        s.augment_icons = augments.into_iter().map(|a| (a.id, a.icon_url)).collect();
     });
     filter_augments(ui);
 
@@ -163,26 +169,39 @@ fn display(ui: &App, hero: Champion, b: Build) {
 }
 
 fn augment_rows(augments: &[Augment]) -> Vec<AugmentRow> {
-    // Source order is tier ascending, then performance descending. Grade before filtering.
-    let mut tier_three = augments.iter().filter(|a| a.tier == 3);
+    // Only OP.GG rows need a performance cutoff. Grade before filtering.
+    let mut tier_three = augments
+        .iter()
+        .filter(|a| a.rarity.is_none() && a.tier == 3);
     let top = tier_three.clone().count().div_ceil(3);
     let cutoff = tier_three.nth(top.saturating_sub(1)).map(|a| a.performance);
     augments
         .iter()
         .enumerate()
         .map(|(slot, a)| {
-            let grade = match a.tier {
-                0..=2 => "S",
-                3 if cutoff.is_some_and(|score| a.performance >= score) => "S",
-                3 => "A",
-                4 => "B",
-                _ => "C",
+            let (grade, rarity) = if let Some(rarity) = a.rarity {
+                let grade = match a.tier {
+                    1 => "S",
+                    2 => "A",
+                    3 => "B",
+                    _ => "C",
+                };
+                (grade, i32::from(rarity) + 1)
+            } else {
+                let grade = match a.tier {
+                    0..=2 => "S",
+                    3 if cutoff.is_some_and(|score| a.performance >= score) => "S",
+                    3 => "A",
+                    4 => "B",
+                    _ => "C",
+                };
+                (grade, source::augment_rarity(a.id))
             };
             AugmentRow {
                 slot: slot as i32,
                 name: a.name.as_str().into(),
                 grade: grade.into(),
-                rarity: source::augment_rarity(a.id),
+                rarity,
                 icon: Image::default(),
             }
         })
@@ -200,7 +219,7 @@ fn filter_augments(ui: &App) {
 
 fn request_icon(ui: &App, slot: usize) {
     SELECTION.with_borrow_mut(|s| {
-        let Some(&id) = s.augment_ids.get(slot) else {
+        let Some((id, url)) = s.augment_icons.get(slot).cloned() else {
             return;
         };
         let queue = s.icon_queue.get_or_insert_with(|| {
@@ -208,7 +227,7 @@ fn request_icon(ui: &App, slot: usize) {
             load_icons(ui, s.version.clone(), rx, Arc::downgrade(&s.current));
             tx
         });
-        if let Err(e) = queue.send(Icon::Augment { id, slot }) {
+        if let Err(e) = queue.send(Icon::Augment { id, slot, url }) {
             eprintln!("圖示載入失敗：{e}");
         }
     });
