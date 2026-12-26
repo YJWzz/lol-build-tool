@@ -301,7 +301,7 @@ export component App inherits Window {
     in property <string> games;
     in property <Loadout> loadout;
     in property <[AugmentRow]> augments;
-    in property <[AugmentRow]> top-augments;
+    in property <[AugmentRow]> augment-ranking;
     private property <bool> show-augments;
     out property <int> rarity;
     out property <string> augment-query;
@@ -578,7 +578,7 @@ export component App inherits Window {
                     }
                 }
             }
-            if !root.ranked && root.top-augments.length > 0: Rectangle {
+            if !root.ranked && root.augment-ranking.length > 0: Rectangle {
                 width: (root.width - 60px) / 3;
                 background: Ink.surface;
                 border-radius: 8px;
@@ -599,7 +599,7 @@ export component App inherits Window {
                         }
                     }
                     ListView {
-                        for row in root.top-augments: AugmentLine {
+                        for row in root.augment-ranking: AugmentLine {
                             compact: true;
                             augment: row;
                             request(slot) => { root.request-icon(slot); }

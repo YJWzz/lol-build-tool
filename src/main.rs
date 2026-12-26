@@ -124,7 +124,7 @@ fn display(ui: &App, hero: Champion, b: Build) {
         s.augment_icons = augments.into_iter().map(|a| (a.id, a.icon_url)).collect();
         s.augments.clone()
     });
-    ui.set_top_augments(ModelRc::new(rows.filter(|row| row.slot < 10)));
+    ui.set_augment_ranking(rows);
     filter_augments(ui);
 
     let mut jobs = vec![Icon::Portrait(hero.id)];
