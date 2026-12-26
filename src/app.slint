@@ -87,22 +87,17 @@ component Heading inherits Label {
     font-weight: 700;
 }
 
-component ItemIcon inherits Rectangle {
+component ItemIcon inherits Picture {
     in property <Pick> pick;
-    width: 42px; height: 42px;
+    size: 44px;
+    icon: pick.icon;
     accessible-role: image;
     accessible-label: pick.name;
-    Picture { icon: root.pick.icon; size: 42px; }
-    if pick.icon.width == 0: Caption {
-        text: root.pick.name; font-size: 12px; horizontal-alignment: center;
-        wrap: char-wrap; overflow: elide;
-    }
 }
 
 component Items inherits HorizontalLayout {
     in property <[Pick]> picks;
     in property <bool> ordered;
-    in property <length> name-width;
     alignment: start;
     spacing: 10px;
     if root.picks.length == 0: Caption { text: "—"; }
@@ -110,19 +105,14 @@ component Items inherits HorizontalLayout {
         spacing: 10px;
         if root.ordered && i > 0: Caption { text: "›"; font-size: 23px; }
         ItemIcon { pick: item; }
-        if root.ordered: Label {
-            text: item.name; font-size: 17px; width: root.picks.length > 3 ? 58px : root.name-width;
-            wrap: char-wrap;
-        }
     }
 }
 
 component Sequence inherits HorizontalLayout {
     in property <ItemRow> entry;
     in property <bool> ordered;
-    in property <length> name-width;
     spacing: 8px;
-    Items { picks: root.entry.picks; ordered: root.ordered; name-width: root.name-width; }
+    Items { picks: root.entry.picks; ordered: root.ordered; }
     Rectangle { horizontal-stretch: 1; }
     Caption {
         text: root.entry.suggested ? "搭配建議" : "推薦";
@@ -225,20 +215,27 @@ component PageTab inherits Rectangle {
 
 component AugmentLine inherits Rectangle {
     in property <AugmentRow> augment;
+    in property <bool> compact;
     callback request(int);
     private property <int> slot: augment.slot;
     init => { root.request(root.slot); }
     changed slot => { root.request(root.slot); }
-    height: 68px;
+    height: compact ? 46px : 68px;
     background: Ink.surface;
     HorizontalLayout {
-        padding-left: 20px; padding-right: 26px; spacing: 18px;
+        padding-left: root.compact ? 12px : 20px;
+        padding-right: root.compact ? 14px : 26px;
+        spacing: root.compact ? 8px : 18px;
         VerticalLayout {
             alignment: center;
-            Picture { size: 48px; icon: root.augment.icon; }
+            Picture {
+                size: root.compact ? 34px : 48px; icon: root.augment.icon;
+                border-width: root.compact ? 1px : 0px;
+                border-color: root.augment.rarity == 3 ? #c6a7ff : root.augment.rarity == 2 ? Ink.gold : Ink.muted;
+            }
         }
-        Label { text: root.augment.name; font-size: 19px; horizontal-stretch: 1; overflow: elide; }
-        Caption {
+        Label { text: root.augment.name; font-size: root.compact ? 16px : 19px; horizontal-stretch: 1; overflow: elide; }
+        if !root.compact: Caption {
             text: root.augment.rarity == 1 ? "銀" : root.augment.rarity == 2 ? "黃金"
                 : root.augment.rarity == 3 ? "稜鏡" : "";
             width: 64px; horizontal-alignment: center;
@@ -256,6 +253,13 @@ component AugmentLine inherits Rectangle {
             }
         }
     }
+}
+
+component BuildScroll inherits Rectangle {
+    in-out property <length> content-y <=> scroll.content-y;
+    background: Ink.surface;
+    border-radius: 8px;
+    scroll := ScrollView { @children }
 }
 
 component Chip inherits Rectangle {
@@ -297,6 +301,7 @@ export component App inherits Window {
     in property <string> games;
     in property <Loadout> loadout;
     in property <[AugmentRow]> augments;
+    in property <[AugmentRow]> top-augments;
     private property <bool> show-augments;
     out property <int> rarity;
     out property <string> augment-query;
@@ -310,7 +315,10 @@ export component App inherits Window {
     callback request-portrait(int);
     private property <bool> show-tiers: true;
     in-out property <length> augment-y;
-    private property <bool> collapsed: show-augments && augment-y < -24px && augments.length * 68px > root.height - 180px;
+    in-out property <length> build-y;
+    private property <bool> collapsed: show-augments
+        ? augment-y < -24px && augments.length * 68px > root.height - 180px
+        : build-y < -24px;
     in property <[string]> mods;
     callback reload();
     private property <bool> ranked: false;
@@ -504,25 +512,24 @@ export component App inherits Window {
             }
         }
         if !root.show-tiers && root.heading == "": Rectangle { vertical-stretch: 1; }
-        if !root.show-tiers && !root.show-augments && root.heading != "": Rectangle {
-            background: Ink.surface;
-            border-radius: 8px;
-            ScrollView {
+        if !root.show-tiers && !root.show-augments && root.heading != "": HorizontalLayout {
+            spacing: 12px;
+            BuildScroll {
+                content-y <=> root.build-y;
                 VerticalLayout {
                     alignment: start;
-                    padding: 20px;
-                    spacing: 28px;
+                    padding: 16px;
+                    spacing: 22px;
                     VerticalLayout {
                         spacing: 14px;
                         Heading { text: "核心裝備"; }
                         if root.loadout.core.length == 0: Caption { text: "—"; }
                         for row in root.loadout.core: Sequence {
                             entry: row; ordered: true;
-                            name-width: min(128px, (root.width - 440px) / 3);
                         }
                     }
                     HorizontalLayout {
-                        spacing: 60px;
+                        spacing: 24px;
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 12px; alignment: start;
@@ -531,15 +538,11 @@ export component App inherits Window {
                             for row in root.loadout.starter: Sequence { entry: row; }
                         }
                         VerticalLayout {
-                            horizontal-stretch: 1;
+                            width: 68px;
                             spacing: 12px; alignment: start;
                             Heading { text: "鞋子"; }
                             if root.loadout.boots.length == 0: Caption { text: "—"; }
-                            for boot in root.loadout.boots: HorizontalLayout {
-                                spacing: 10px;
-                                ItemIcon { pick: boot; }
-                                Label { text: boot.name; font-size: 17px; horizontal-stretch: 1; }
-                            }
+                            for boot in root.loadout.boots: ItemIcon { pick: boot; }
                         }
                     }
                     VerticalLayout {
@@ -571,6 +574,35 @@ export component App inherits Window {
                             spacing: 10px;
                             if root.loadout.spells.length == 0: Caption { text: "—"; }
                             for spell in root.loadout.spells: Chip { text: spell.name; icon: spell.icon; }
+                        }
+                    }
+                }
+            }
+            if !root.ranked && root.top-augments.length > 0: Rectangle {
+                width: (root.width - 60px) / 3;
+                background: Ink.surface;
+                border-radius: 8px;
+                VerticalLayout {
+                    padding-top: 6px;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 8px;
+                        Heading { text: "強化符文排行"; font-size: 18px; horizontal-stretch: 1; }
+                        Action {
+                            text: "全部"; active: true;
+                            clicked => {
+                                root.rarity = 0;
+                                root.augment-query = "";
+                                root.filter-augments();
+                                root.augment-y = 0px;
+                                root.show-augments = true;
+                            }
+                        }
+                    }
+                    ListView {
+                        for row in root.top-augments: AugmentLine {
+                            compact: true;
+                            augment: row;
+                            request(slot) => { root.request-icon(slot); }
                         }
                     }
                 }

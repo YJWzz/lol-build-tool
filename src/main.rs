@@ -99,6 +99,7 @@ struct Selection {
 
 fn display(ui: &App, hero: Champion, b: Build) {
     ui.set_augment_y(0.);
+    ui.set_build_y(0.);
     let (games, win, pick) = b
         .stats
         .map(|(n, w, p)| {
@@ -115,13 +116,15 @@ fn display(ui: &App, hero: Champion, b: Build) {
     ui.set_heading(hero.name.into());
     ui.set_portrait(Image::default());
     ui.set_mods(model(b.mods.into_iter()));
-    SELECTION.with_borrow_mut(|s| {
+    let rows = SELECTION.with_borrow_mut(|s| {
         s.version = hero.version.clone();
         s.icon_queue = None;
         let augments = b.augments.unwrap_or_default();
         s.augments = ModelRc::new(VecModel::from(augment_rows(&augments)));
         s.augment_icons = augments.into_iter().map(|a| (a.id, a.icon_url)).collect();
+        s.augments.clone()
     });
+    ui.set_top_augments(ModelRc::new(rows.filter(|row| row.slot < 10)));
     filter_augments(ui);
 
     let mut jobs = vec![Icon::Portrait(hero.id)];
