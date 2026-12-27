@@ -14,10 +14,12 @@ ranks, tiers and Traditional Chinese names. Only the parsed list is cached
 shows the fallback sorted by tier and descending win rate. Click a row to load that champion's ARAM build.
 
 The dark dashboard pairs the champion portrait with win rate, pick rate and
-games played. **出裝** leads with core sequences, followed by starting sets
-and boots side by side, alternatives for slots 4–6, runes, shards and spells.
-**推薦** rows preserve OP.GG or Mayhem item sequences. When Mayhem reports
-individual items rather than sets, **搭配建議** shows possible combinations,
+games played. **出裝** pairs core and starting sets on the left with
+alternatives for slots 4–6 and up to three boots in the middle. Scroll down
+for runes and shards. Summoner spells appear on the right, above the
+independently scrollable ARAM augment ranking.
+Reported OP.GG or Mayhem sequences appear first. When Mayhem reports
+individual items rather than sets, additional rows show possible combinations,
 not measured builds: popular items replace the third core slot, and
 starting components from their Data Dragon recipes fit the 1,400 gold budget.
 Without alternatives, the app extends OP.GG's core with each fourth-slot choice.

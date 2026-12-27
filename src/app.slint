@@ -4,7 +4,7 @@ export struct AugmentRow {
     name: string, grade: string, rarity: int, slot: int, icon: image,
 }
 export struct Pick { name: string, icon: image }
-export struct ItemRow { picks: [Pick], suggested: bool }
+export struct ItemRow { picks: [Pick] }
 export struct TierRow { rank: int, name: string, alias: string, key: string, tier: int, win: string, icon: image }
 export struct Loadout {
     starter: [ItemRow], boots: [Pick], core: [ItemRow],
@@ -95,28 +95,21 @@ component ItemIcon inherits Picture {
     accessible-label: pick.name;
 }
 
-component Items inherits HorizontalLayout {
+component Items inherits Rectangle {
     in property <[Pick]> picks;
     in property <bool> ordered;
-    alignment: start;
-    spacing: 10px;
+    private property <length> gap: ordered ? 22px : 8px;
+    private property <length> side: clamp((self.width + gap) / max(1, picks.length) - gap, 0px, 44px);
+    height: 44px;
     if root.picks.length == 0: Caption { text: "—"; }
-    for item[i] in root.picks: HorizontalLayout {
-        spacing: 10px;
-        if root.ordered && i > 0: Caption { text: "›"; font-size: 23px; }
-        ItemIcon { pick: item; }
-    }
-}
-
-component Sequence inherits HorizontalLayout {
-    in property <ItemRow> entry;
-    in property <bool> ordered;
-    spacing: 8px;
-    Items { picks: root.entry.picks; ordered: root.ordered; }
-    Rectangle { horizontal-stretch: 1; }
-    Caption {
-        text: root.entry.suggested ? "搭配建議" : "推薦";
-        color: root.entry.suggested ? Ink.muted : Ink.gold;
+    for item[i] in root.picks: Rectangle {
+        x: i * (root.side + root.gap);
+        width: root.side;
+        if root.ordered && i > 0: Caption {
+            x: -root.gap; width: root.gap; horizontal-alignment: center;
+            text: "›"; font-size: 23px;
+        }
+        ItemIcon { pick: item; size: root.side; }
     }
 }
 
@@ -167,7 +160,7 @@ component Options inherits HorizontalLayout {
     in property <string> title;
     in property <[Pick]> picks;
     spacing: 8px;
-    Caption { text: root.title; width: 62px; }
+    Caption { text: root.title; width: 48px; }
     Items { picks: root.picks; horizontal-stretch: 1; }
 }
 
@@ -255,26 +248,51 @@ component AugmentLine inherits Rectangle {
     }
 }
 
+component AugmentList inherits Rectangle {
+    in property <[AugmentRow]> rows;
+    in property <bool> compact;
+    in-out property <length> content-y <=> list.content-y;
+    callback request(int);
+    background: Ink.surface;
+    border-radius: 8px;
+    vertical-stretch: 1;
+    list := ListView {
+        y: 6px;
+        height: max(0px, parent.height - 12px);
+        for row in root.rows: AugmentLine {
+            compact: root.compact;
+            augment: row;
+            request(slot) => { root.request(slot); }
+        }
+    }
+}
+
 component BuildScroll inherits Rectangle {
     in-out property <length> content-y <=> scroll.content-y;
     background: Ink.surface;
     border-radius: 8px;
-    scroll := ScrollView { @children }
+    scroll := ScrollView {
+        content-height: details.preferred-height;
+        details := VerticalLayout {
+            x: 0px; y: 0px;
+            width: scroll.visible-width;
+            alignment: start;
+            padding: 16px;
+            spacing: 22px;
+            @children
+        }
+    }
 }
 
 component Chip inherits Rectangle {
     in property <string> text;
-    in property <image> icon;
-    in property <bool> compact;
     background: Ink.hover;
     border-radius: 7px;
     HorizontalLayout {
         padding: 6px;
-        spacing: 7px;
-        if root.icon.width > 0: Picture { icon: root.icon; size: 32px; }
         Label {
             text: root.text; horizontal-alignment: center;
-            font-size: root.compact ? 16px : 18px; wrap: word-wrap;
+            font-size: 16px; wrap: word-wrap;
         }
     }
 }
@@ -503,12 +521,10 @@ export component App inherits Window {
                 text: root.heading == "" || root.mode-label != "大亂鬥" ? "請先查詢大亂鬥英雄" : "沒有符合條件的強化符文";
                 horizontal-alignment: center;
             }
-            list := ListView {
+            list := AugmentList {
                 content-y <=> root.augment-y;
-                for row in root.augments: AugmentLine {
-                    augment: row;
-                    request(slot) => { root.request-icon(slot); }
-                }
+                rows: root.augments;
+                request(slot) => { root.request-icon(slot); }
             }
         }
         if !root.show-tiers && root.heading == "": Rectangle { vertical-stretch: 1; }
@@ -516,75 +532,68 @@ export component App inherits Window {
             spacing: 12px;
             BuildScroll {
                 content-y <=> root.build-y;
-                VerticalLayout {
-                    alignment: start;
-                    padding: 16px;
-                    spacing: 22px;
-                    VerticalLayout {
-                        spacing: 14px;
+                HorizontalLayout {
+                    spacing: 18px;
+                    core := VerticalLayout {
+                        width: (parent.width - 18px) * 0.46;
+                        spacing: 12px; alignment: start;
                         Heading { text: "核心裝備"; }
                         if root.loadout.core.length == 0: Caption { text: "—"; }
-                        for row in root.loadout.core: Sequence {
-                            entry: row; ordered: true;
-                        }
-                    }
-                    HorizontalLayout {
-                        spacing: 24px;
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            spacing: 12px; alignment: start;
-                            Heading { text: "起始裝備"; }
-                            if root.loadout.starter.length == 0: Caption { text: "—"; }
-                            for row in root.loadout.starter: Sequence { entry: row; }
-                        }
-                        VerticalLayout {
-                            width: 68px;
-                            spacing: 12px; alignment: start;
-                            Heading { text: "鞋子"; }
-                            if root.loadout.boots.length == 0: Caption { text: "—"; }
-                            for boot in root.loadout.boots: ItemIcon { pick: boot; }
-                        }
+                        for row in root.loadout.core: Items { picks: row.picks; ordered: true; }
                     }
                     VerticalLayout {
-                        spacing: 12px;
+                        spacing: 12px; alignment: start;
                         Heading { text: "後續裝備選項"; }
                         Options { title: "第四件"; picks: root.loadout.fourth; }
                         Options { title: "第五件"; picks: root.loadout.fifth; }
                         Options { title: "第六件"; picks: root.loadout.sixth; }
                     }
+                }
+                HorizontalLayout {
+                    spacing: 18px;
                     VerticalLayout {
-                        spacing: 12px;
-                        Heading { text: "符文配置"; }
-                        HorizontalLayout {
-                            spacing: 12px;
-                            RuneTree { title: "主系符文"; picks: root.loadout.primary; }
-                            RuneTree { title: "副系符文"; picks: root.loadout.secondary; }
-                        }
-                        Caption { text: "屬性碎片"; }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            if root.mods.length == 0: Caption { text: "—"; }
-                            for mod in root.mods: Chip { text: mod; compact: true; }
-                        }
+                        width: core.width;
+                        spacing: 12px; alignment: start;
+                        Heading { text: "起始裝備"; }
+                        if root.loadout.starter.length == 0: Caption { text: "—"; }
+                        for row in root.loadout.starter: Items { picks: row.picks; }
                     }
                     VerticalLayout {
+                        spacing: 12px; alignment: start;
+                        Heading { text: "鞋子"; }
+                        Items { picks: root.loadout.boots; }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 12px;
+                    Heading { text: "符文配置"; }
+                    HorizontalLayout {
                         spacing: 12px;
-                        Heading { text: "召喚師技能"; }
-                        HorizontalLayout {
-                            spacing: 10px;
-                            if root.loadout.spells.length == 0: Caption { text: "—"; }
-                            for spell in root.loadout.spells: Chip { text: spell.name; icon: spell.icon; }
-                        }
+                        RuneTree { title: "主系符文"; picks: root.loadout.primary; }
+                        RuneTree { title: "副系符文"; picks: root.loadout.secondary; }
+                    }
+                    Caption { text: "屬性碎片"; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        if root.mods.length == 0: Caption { text: "—"; }
+                        for mod in root.mods: Chip { text: mod; }
                     }
                 }
             }
-            if !root.ranked && root.augment-ranking.length > 0: Rectangle {
-                width: (root.width - 60px) / 3;
+            Rectangle {
+                width: clamp((root.width - 60px) / 3, 206px, 264px);
                 background: Ink.surface;
                 border-radius: 8px;
                 VerticalLayout {
-                    padding-top: 6px;
-                    HorizontalLayout {
+                    padding-top: 16px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        vertical-stretch: 0;
+                        padding-left: 12px; padding-right: 12px; spacing: 12px;
+                        Heading { text: "召喚師技能"; }
+                        Items { picks: root.loadout.spells; }
+                    }
+                    if !root.ranked && root.augment-ranking.length > 0: HorizontalLayout {
                         padding-left: 12px; padding-right: 8px;
                         Heading { text: "強化符文排行"; font-size: 18px; horizontal-stretch: 1; }
                         Action {
@@ -598,13 +607,12 @@ export component App inherits Window {
                             }
                         }
                     }
-                    ListView {
-                        for row in root.augment-ranking: AugmentLine {
-                            compact: true;
-                            augment: row;
-                            request(slot) => { root.request-icon(slot); }
-                        }
+                    if !root.ranked && root.augment-ranking.length > 0: AugmentList {
+                        rows: root.augment-ranking;
+                        compact: true;
+                        request(slot) => { root.request-icon(slot); }
                     }
+                    if root.ranked || root.augment-ranking.length == 0: Rectangle { vertical-stretch: 1; }
                 }
             }
         }

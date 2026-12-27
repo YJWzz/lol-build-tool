@@ -97,7 +97,7 @@ struct Selection {
     portraits: Option<std::sync::mpsc::Sender<Icon>>,
 }
 
-fn display(ui: &App, hero: Champion, b: Build) {
+fn display(ui: &App, hero: Champion, mut b: Build) {
     ui.set_augment_y(0.);
     ui.set_build_y(0.);
     let (games, win, pick) = b
@@ -145,16 +145,15 @@ fn display(ui: &App, hero: Champion, b: Build) {
     let mut sequences = |first, options: Vec<Vec<String>>, suggestions: Vec<Vec<String>>| {
         let rows = std::iter::once(first)
             .chain(options)
-            .map(|row| (row, false))
-            .chain(suggestions.into_iter().map(|row| (row, true)))
-            .filter(|(row, _)| !row.is_empty())
-            .map(|(row, suggested)| ItemRow {
+            .chain(suggestions)
+            .filter(|row| !row.is_empty())
+            .map(|row| ItemRow {
                 picks: group(row, &b.item_ids, Icon::Item),
-                suggested,
             })
             .collect::<Vec<_>>();
         ModelRc::new(VecModel::from(rows))
     };
+    b.boots.truncate(3);
     ui.set_loadout(Loadout {
         core: sequences(b.core, b.core_options, b.suggested_cores),
         starter: sequences(b.starter, b.starter_options, b.suggested_starters),
