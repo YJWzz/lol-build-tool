@@ -334,9 +334,7 @@ export component App inherits Window {
     private property <bool> show-tiers: true;
     in-out property <length> augment-y;
     in-out property <length> build-y;
-    private property <bool> collapsed: show-augments
-        ? augment-y < -24px && augments.length * 68px > root.height - 180px
-        : build-y < -24px;
+    private property <bool> collapsed: heading != "" && (show-augments ? augment-y : build-y) < 0px;
     in property <[string]> mods;
     callback reload();
     private property <bool> ranked: false;
@@ -433,53 +431,59 @@ export component App inherits Window {
                 }
             }
         }
-        if !root.show-tiers && !root.collapsed: HorizontalLayout {
-            height: 134px;
-            padding-top: 14px;
-            spacing: 24px;
-            if root.portrait.width > 0: Rectangle {
-                width: 120px; height: 120px;
-                clip: true;
-                Image { source: root.portrait; x: -6px; y: -6px; width: 132px; height: 132px; }
-                Path {
-                    x: 96px; y: 96px; width: 24px; height: 24px;
-                    commands: "M 0 24 L 24 0 V 24 Z"; fill: Ink.base;
+        if !root.show-tiers: Rectangle {
+            property <length> tabs-height: root.heading == "" ? 0px : 46px;
+            property <length> gap: root.collapsed || root.heading == "" ? 0px : 12px;
+            height: (root.collapsed ? 0px : champion.height) + self.gap + self.tabs-height;
+            background: Ink.base;
+            clip: true;
+            champion := HorizontalLayout {
+                visible: !root.collapsed;
+                x: 0px; y: 0px; width: 100%; height: 134px;
+                padding-top: 14px;
+                spacing: 24px;
+                if root.portrait.width > 0: Rectangle {
+                    width: 120px; height: 120px;
+                    clip: true;
+                    Image { source: root.portrait; x: -6px; y: -6px; width: 132px; height: 132px; }
+                    Path {
+                        x: 96px; y: 96px; width: 24px; height: 24px;
+                        commands: "M 0 24 L 24 0 V 24 Z"; fill: Ink.base;
+                    }
+                    Path {
+                        x: 95px; y: 95px; width: 24px; height: 24px;
+                        commands: "M 0 24 L 24 0"; stroke: Ink.gold; stroke-width: 2px;
+                    }
                 }
-                Path {
-                    x: 95px; y: 95px; width: 24px; height: 24px;
-                    commands: "M 0 24 L 24 0"; stroke: Ink.gold; stroke-width: 2px;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 18px;
+                        Label {
+                            text: root.heading == "" ? "選擇英雄" : root.heading;
+                            font-size: 40px; font-weight: 700; overflow: elide;
+                        }
+                        Caption {
+                            text: root.heading != "" ? root.mode-label : (root.ranked ? "積分" : "大亂鬥");
+                            color: Ink.gold; font-size: 17px;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    if root.heading != "": HorizontalLayout {
+                        alignment: start;
+                        spacing: 32px;
+                        Metric { label: "勝率"; value: root.win; }
+                        Metric { label: "選用率"; value: root.pick; }
+                        Metric { label: "場次"; value: root.games; }
+                    }
+                    if root.heading == "": Caption {
+                        text: "請從英雄排行選擇英雄。";
+                    }
                 }
             }
-            VerticalLayout {
-                alignment: center;
-                spacing: 10px;
-                HorizontalLayout {
-                    spacing: 18px;
-                    Label {
-                        text: root.heading == "" ? "選擇英雄" : root.heading;
-                        font-size: 40px; font-weight: 700; overflow: elide;
-                    }
-                    Caption {
-                        text: root.heading != "" ? root.mode-label : (root.ranked ? "積分" : "大亂鬥");
-                        color: Ink.gold; font-size: 17px;
-                    }
-                    Rectangle { horizontal-stretch: 1; }
-                }
-                if root.heading != "": HorizontalLayout {
-                    alignment: start;
-                    spacing: 32px;
-                    Metric { label: "勝率"; value: root.win; }
-                    Metric { label: "選用率"; value: root.pick; }
-                    Metric { label: "場次"; value: root.games; }
-                }
-                if root.heading == "": Caption {
-                    text: "請從英雄排行選擇英雄。";
-                }
-            }
-        }
-        if !root.show-tiers && root.heading != "": Rectangle {
-            height: 46px;
-            HorizontalLayout {
+            if root.heading != "": HorizontalLayout {
+                x: 0px; y: parent.height - self.height; width: 100%; height: parent.tabs-height;
                 alignment: start;
                 if root.collapsed: Heading { text: root.heading; }
                 PageTab {
